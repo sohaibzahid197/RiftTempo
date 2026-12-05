@@ -1,10 +1,11 @@
 # AI-powered workflow story — RiftTempo
 
-> Draft. The JetBrains section is still empty on purpose: it will describe only work that really happens in a JetBrains tool.
+> Everything below describes work that actually happened. The full dated log is in [docs/JETBRAINS_USAGE.md](docs/JETBRAINS_USAGE.md).
 
 ## Tools that actually contributed
 - **Claude Code** (Anthropic, Opus model, Claude desktop app): research, data inspection, analytics, UI, tests and docs, working directly in the project folder, with the developer reviewing and directing.
-- **JetBrains IDEs / Junie / Air:** not yet used (see [docs/JETBRAINS_USAGE.md](docs/JETBRAINS_USAGE.md)).
+- **WebStorm 2026.3** (frontend: tests, TypeScript inspections) and **PyCharm 2026.3** (Python analytics: pytest runner), licensed through the hackathon All Products Pack.
+- **JetBrains AI / Junie / Air:** licensed and installed, not used for any code in this repo.
 
 No productivity percentages are claimed: none were measured.
 
@@ -22,5 +23,12 @@ No productivity percentages are claimed: none were measured.
 ## Evidence in the repo
 Unit tests `analytics/tests/test_analytics.py`, validation script `scripts/validate_data.py`, reports in `docs/testing/`, decisions in `docs/DECISION_LOG.md`.
 
-## JetBrains section (to be written after real use)
-_Pending._
+## JetBrains section
+The core analytics and first UI were written with Claude Code before the IDEs were set up. The JetBrains IDEs then did review and verification work, which found a real problem:
+
+1. **WebStorm found a type-checking gap the CLI hid.** Opening `components.test.tsx` showed six TS2339 errors (`toBeInTheDocument` does not exist). `tsc -b` passed, because every tsconfig excluded the test files, so they were never type-checked. A first fix (a stand-alone `.d.ts`) did not clear the IDE errors; the real fix was `frontend/tsconfig.test.json`, which covers the tests with jest-dom types and is referenced from `tsconfig.json`. After restarting the TypeScript service the errors cleared, and `tsc -b` now checks both test files.
+2. **WebStorm test runner.** All 12 Vitest tests run green from the IDE (`screenshots/08-webstorm-vitest-run.jpg`).
+3. **PyCharm test runner.** With the project `.venv` (Python 3.14.7) as interpreter, all 20 analytics tests pass in PyCharm's pytest runner (`screenshots/09-pycharm-pytest-run.webp`).
+4. **Project settings committed.** `.idea/` from WebStorm/PyCharm is in the repo; personal `workspace.xml` is ignored.
+
+Same session, outside the IDE: the 5 lint warnings were fixed with Claude Code, and Playwright was found to be silently testing a different local app on port 5180, so it moved to its own port (5187) and stopped reusing existing servers.
