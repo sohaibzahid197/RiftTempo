@@ -1,0 +1,18 @@
+# Decision log
+
+| Date | Decision | Reason |
+|---|---|---|
+| 5 Dec | GO on objective windows | Every in-game event carries clock + all 10 positions + team net worth (verified) |
+| 5 Dec | NA leagues only locally | Cloud9 Kia's league; 89 MB vs 1.4 GB; disk nearly full |
+| 5 Dec | Data repo as sibling, outputs git-ignored | Licence forbids committing data or derivatives |
+| 5 Dec | No backend; static JSON | Read-only precomputed data, simpler, faster |
+| 5 Dec | Python stdlib only | `compression.zstd` in 3.14; counting needs no pandas |
+| 5 Dec | Location = slayer position, radius 2,500 | Observed, per-take; no hardcoded pit coordinates |
+| 5 Dec | Stale > 10 s → unavailable | Never estimate positions |
+| 5 Dec | Replace pooled league rate with team-rate range | Pooled rate is ~50% by symmetry, meaningless |
+| 5 Dec | Min sample 5; Wilson CI; reliability chip | Avoid small-sample claims |
+| 5 Dec | Association label + confounder text | Avoid causal language |
+| 5 Dec | Accept ≥10 players per game | Substitutions list an 11th player; 9 real games were wrongly dropped |
+| 5 Dec | No AI in the product | Deterministic text can't invent facts; no paid API |
+| 5 Dec | Focus/opponent colours, not blue/red | Analyst thinks "us vs them", side shown separately |
+| 5 Dec | Draft = counts only (P1) | Supports prep without distracting from macro core |

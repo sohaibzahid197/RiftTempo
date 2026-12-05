@@ -1,0 +1,31 @@
+import { test } from '@playwright/test'
+
+// Captures README screenshots of the running app: npx playwright test e2e/screenshots.spec.ts
+test('capture screenshots', async ({ page }) => {
+  const dir = '../screenshots'
+  await page.goto('/')
+  await page.getByTestId('team-card').first().waitFor()
+  await page.screenshot({ path: `${dir}/01-overview.png` })
+  await page.getByTestId('team-card').first().click()
+  await page.getByTestId('finding').first().waitFor()
+  await page.screenshot({ path: `${dir}/02-findings.png` })
+  await page.getByTestId('finding').nth(2).getByRole('button', { name: /View evidence/ }).click()
+  await page.getByRole('dialog').locator('tbody tr').first().waitFor({ timeout: 30_000 })
+  await page.screenshot({ path: `${dir}/03-evidence.png` })
+  await page.keyboard.press('Escape')
+  await page.getByRole('tab', { name: 'Objective windows' }).click()
+  await page.screenshot({ path: `${dir}/04-objective-profile.png`, fullPage: true })
+  await page.getByRole('tab', { name: 'Matches' }).click()
+  await page.getByRole('link', { name: 'Timeline →' }).first().click()
+  await page.locator('.wbtn').nth(6).click()
+  await page.getByTestId('window-inspector').getByRole('button', { name: 'Take' }).click()
+  await page.screenshot({ path: `${dir}/05-macro-timeline.png`, fullPage: true })
+  await page.getByTestId('window-inspector').getByRole('button', { name: /Save to .* playbook/ }).click()
+  await page.getByRole('link', { name: /^Playbook/ }).click()
+  await page.getByLabel('Checklist item').fill('Review their last three Baron setups')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.screenshot({ path: `${dir}/06-playbook.png` })
+  await page.goto('/#/team/47351/tempo')
+  await page.locator('.tempo-metric').first().waitFor()
+  await page.screenshot({ path: `${dir}/07-phase-tempo.png` })
+})
