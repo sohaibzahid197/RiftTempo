@@ -1,6 +1,6 @@
 # Submission checklist
 
-## Repository (needs approval before publishing to GitHub as sohaibzahid197)
+## Repository — published: https://github.com/sohaibzahid197/RiftTempo
 - [x] MIT LICENSE at root
 - [x] README: features, install, data setup, tests, architecture, screenshots
 - [x] `.gitignore` excludes GRID data and derived output
