@@ -7,7 +7,7 @@
 - [x] `git ls-files` data check prints nothing (re-run right before push)
 - [x] `.idea/` committed after real WebStorm + PyCharm use
 - [x] Commits authored by Sohaib only (no AI co-author lines; GitHub no-reply email)
-- [ ] Repo public; licence detected in About
+- [x] Repo public; licence detected in About
 
 ## Devpost
 - [x] Description (`DEVPOST_DESCRIPTION.md`) with truthful JetBrains section
