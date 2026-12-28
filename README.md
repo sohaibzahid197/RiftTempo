@@ -50,7 +50,7 @@ Production build: `npm run build && npm run preview`. Other leagues: `cd analyti
 python3 -m venv .venv && .venv/bin/pip install pytest     # once, in RiftTempo/
 cd analytics && ../.venv/bin/pytest -q                    # 20 analytics tests
 cd ../frontend && npm test                                # 12 unit/component tests
-npx playwright install chromium && npm run test:e2e       # 3 end-to-end tests
+npx playwright install chromium && npm run test:e2e       # end-to-end + performance tests
 python3 ../scripts/validate_data.py                       # checks vs GRID's official tables
 ```
 

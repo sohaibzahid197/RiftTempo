@@ -20,7 +20,7 @@ See `docs/architecture/METHODOLOGY.md` (window definition, metrics, Wilson inter
 Positions only update when an event fires, so moments with a snapshot older than 10 s are shown as unavailable instead of estimated. A pooled league rate was always 50% by symmetry; we replaced it with the spread of team rates. We validated all 441 games against GRID's official tables (winner, teams, kills).
 
 ## Accomplishments
-A full analyst workflow on real pro data, 37 automated tests plus a data-correctness check, and no number in the UI without its evidence.
+A full analyst workflow on real pro data, 36 automated tests plus a data-correctness check, and every finding opens the exact windows behind it.
 
 ## What we learned
 Honest labels and sample sizes are a feature, not a disclaimer.
