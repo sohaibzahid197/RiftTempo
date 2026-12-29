@@ -7,10 +7,18 @@ export type Route =
   | { name: 'playbook'; opponent?: string }
   | { name: 'method' }
 
+function decode(part: string): string {
+  try {
+    return decodeURIComponent(part)
+  } catch {
+    return part // malformed %-escape typed by hand
+  }
+}
+
 export function parseHash(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')
   const q = new URLSearchParams(query)
-  const parts = path.split('/').filter(Boolean).map(decodeURIComponent)
+  const parts = path.split('/').filter(Boolean).map(decode)
   if (parts[0] === 'team' && parts[1]) return { name: 'team', teamId: parts[1], tab: parts[2] ?? 'findings' }
   if (parts[0] === 'game' && parts[1]) {
     const w = q.get('w')

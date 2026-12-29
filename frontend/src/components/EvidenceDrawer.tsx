@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { loadGame, splitWindowId } from '../lib/data'
-import { clock, shortDate } from '../lib/format'
+import { clock, shortDate, windowLabel } from '../lib/format'
 import { href } from '../lib/router'
 import { useAsync } from '../lib/useAsync'
 import type { Finding, GameData, ObjectiveWindow } from '../types'
@@ -13,7 +13,23 @@ export function EvidenceDrawer({ finding, teamId, onClose }: { finding: Finding;
   const ids = finding.evidence
   const gameIds = useMemo(() => [...new Set(ids.map((i) => splitWindowId(i).gameId))], [ids])
   const state = useAsync(() => Promise.all(gameIds.map(loadGame)), [gameIds.join(',')])
-  const highlight = new Set(finding.highlight ?? [])
+  const highlight = new Set(finding.highlight)
+  const panel = useRef<HTMLElement>(null)
+
+  // Keep keyboard focus inside the dialog, and give it back on close.
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    panel.current?.querySelector('button')?.focus()
+    return () => before?.focus()
+  }, [])
+  const trapTab = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || !panel.current) return
+    const items = panel.current.querySelectorAll<HTMLElement>('a[href], button')
+    const edge = e.shiftKey ? items[0] : items[items.length - 1]
+    if (document.activeElement !== edge && document.activeElement !== panel.current) return
+    e.preventDefault()
+    ;(e.shiftKey ? items[items.length - 1] : items[0]).focus()
+  }
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -36,7 +52,7 @@ export function EvidenceDrawer({ finding, teamId, onClose }: { finding: Finding;
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <aside className="drawer" role="dialog" aria-label="Evidence" onClick={(e) => e.stopPropagation()}>
+      <aside ref={panel} tabIndex={-1} className="drawer" role="dialog" aria-modal="true" aria-label="Evidence" onClick={(e) => e.stopPropagation()} onKeyDown={trapTab}>
         <header className="drawer-head">
           <div>
             <div className="eyebrow">Evidence inspector</div>
@@ -56,7 +72,7 @@ export function EvidenceDrawer({ finding, teamId, onClose }: { finding: Finding;
             <div className="eyebrow">How this is calculated</div>
             Each row is one objective take (Void Grubs grouped per camp). “Near” means alive and within 2,500 map
             units of where the take happened, read from the latest GRID position snapshot at or before that moment.
-            {highlight.size > 0 && ' Rows marked ● count towards the numerator.'}
+            {highlight.size > 0 && ` The ${highlight.size} rows marked ● ${finding.highlightLabel}.`}
           </div>
           {state.status === 'loading' && <Loading label="Loading match evidence" />}
           {state.status === 'error' && <ErrorState message={state.error} />}
@@ -79,7 +95,7 @@ export function EvidenceDrawer({ finding, teamId, onClose }: { finding: Finding;
                   const s = w.state['-30']
                   return (
                     <tr key={w.id}>
-                      <td>{highlight.has(w.id) ? <span className="dot-hl" title="Counts towards numerator">●</span> : null}</td>
+                      <td>{highlight.has(w.id) ? <span className="dot-hl" title={`These rows ${finding.highlightLabel}`}>●</span> : null}</td>
                       <td>
                         <a href={href({ name: 'game', gameId: g.gameId, focus: teamId, window: Number(w.id.split(':').pop()) })}>
                           vs {g.teams[opp].name}
@@ -88,7 +104,7 @@ export function EvidenceDrawer({ finding, teamId, onClose }: { finding: Finding;
                           {shortDate(g.date)} · G{g.number}
                         </div>
                       </td>
-                      <td>{w.label}</td>
+                      <td>{windowLabel(w)}</td>
                       <td className="r num">{clock(w.t)}</td>
                       <td className="r num">{s ? `${s.teams[teamId].near} v ${s.teams[opp].near}` : <span className="muted">n/a</span>}</td>
                       <td>

@@ -1,8 +1,7 @@
-# Unit test report — 5 Dec 2026, macOS 27.2.1 arm64
+# Unit test report — 28 Dec 2026, macOS arm64
 
-**Analytics (pytest 9.2.0, Python 3.14.7): 20 passed, 0 failed.**
-Covers objective classification (7 cases), Wilson interval, reliability labels, snapshot lookup never uses future data, near-count excludes dead/far, grub camp grouping, window metrics and evidence refs, stale snapshot → unavailable, split grub camp, profile counts and association, min-sample suppression, player involvement, phase tempo and draft, feed parsing on a synthetic GRID-format feed (rollback, death/respawn, refs, no duplicate ids).
+**Analytics (pytest, Python 3.14.7): 36 passed, 0 failed.** Objective classification (every Atakhan form), Wilson interval, near radius boundary, snapshot lookup, grub camps, window metrics and evidence refs, stale snapshots, gold sign, exact finding titles, labels and evidence ids, league pooling, the "Stands out" rule, Dragon Soul, Baron trades, player setup, feed parsing (rollback, respawn, executions, clock steps, second session, draft, towers), and the whole build on a tiny synthetic dataset.
 
-One real defect found by these tests and fixed: snapshot stored before the event was applied (dead set wrong after respawn).
+**Frontend (Vitest, jsdom): 18 passed, 0 failed.** Format, router (including malformed links), replay frame lookup, playbook logic and damaged storage, Markdown export, findings filter and period switch, evidence marks and focus, window inspector numbers and map orientation, notes typed after saving, storage-refused warning, error state.
 
-**Frontend (Vitest 5.1.2, jsdom): 12 passed, 0 failed** — format helpers, router round-trip, window id split, playbook add/dedupe/edit/remove, checklist, Markdown export content, storage persistence and corrupt-storage fallback, RateBar, TeamView findings + save, TeamView 404 error state.
+**Do the tests notice breakage?** 20 deliberate one-line faults (reversed gold, wrong radius, swapped picks and bans, flipped map, wrong evidence marks and so on) were put into a copy: 19 were caught, a test was added for the last one, and a repeat run caught all 20. An earlier review had shown that the previous suite missed most faults of this kind.

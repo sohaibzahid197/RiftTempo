@@ -2,7 +2,7 @@
 
 | # | Criterion | Verified by | Result |
 |---|---|---|---|
-| AC1 | `npm run data` builds from the sibling GRID clone in < 60 s | manual run | 22–24 s ✅ |
+| AC1 | `npm run data` builds from the sibling GRID clone in < 60 s | manual run | 23–31 s ✅ |
 | AC2 | 100% of built games match GRID meta winner, team ids and kill totals | `scripts/validate_data.py` | 441/441 ✅ |
 | AC3 | Each finding shows kind badge, rate, k/n, 95% CI, reliability chip | component test + E2E | ✅ |
 | AC4 | No finding is generated from < 5 cases | `test_no_findings_below_min_sample` | ✅ |

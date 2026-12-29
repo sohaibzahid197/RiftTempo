@@ -1,6 +1,6 @@
 import { test } from '@playwright/test'
 
-// Captures README screenshots of the running app: npx playwright test e2e/screenshots.spec.ts
+// Captures README screenshots of the running app: SCREENSHOTS=1 npx playwright test screenshots
 test('capture screenshots', async ({ page }) => {
   const dir = '../screenshots'
   await page.goto('/')
@@ -9,17 +9,22 @@ test('capture screenshots', async ({ page }) => {
   await page.getByTestId('team-card').first().click()
   await page.getByTestId('finding').first().waitFor()
   await page.screenshot({ path: `${dir}/02-findings.png` })
-  await page.getByTestId('finding').nth(2).getByRole('button', { name: /View evidence/ }).click()
+  await page.getByTestId('finding').filter({ hasText: 'of enemy Barons' }).getByRole('button', { name: /View evidence/ }).click()
   await page.getByRole('dialog').locator('tbody tr').first().waitFor({ timeout: 30_000 })
   await page.screenshot({ path: `${dir}/03-evidence.png` })
   await page.keyboard.press('Escape')
   await page.getByRole('tab', { name: 'Objective windows' }).click()
-  await page.screenshot({ path: `${dir}/04-objective-profile.png`, fullPage: true })
+  await page.locator('.bar-row').first().waitFor()
+  await page.setViewportSize({ width: 1440, height: 1220 })
+  await page.screenshot({ path: `${dir}/04-objective-profile.png` })
   await page.getByRole('tab', { name: 'Matches' }).click()
   await page.getByRole('link', { name: 'Timeline →' }).first().click()
   await page.locator('.wbtn').nth(6).click()
-  await page.getByTestId('window-inspector').getByRole('button', { name: 'Take' }).click()
-  await page.screenshot({ path: `${dir}/05-macro-timeline.png`, fullPage: true })
+  await page.getByTestId('window-inspector').getByRole('button', { name: 'Take', exact: true }).click()
+  await page.setViewportSize({ width: 1440, height: 1160 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: `${dir}/05-macro-timeline.png` })
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByTestId('window-inspector').getByRole('button', { name: /Save to .* playbook/ }).click()
   await page.getByRole('link', { name: /^Playbook/ }).click()
   await page.getByLabel('Checklist item').fill('Review their last three Baron setups')

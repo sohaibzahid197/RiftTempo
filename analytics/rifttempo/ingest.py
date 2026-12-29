@@ -22,12 +22,11 @@ except ImportError:  # pragma: no cover - documented fallback
 EPIC = {
     "slayBaron": ("baron", "Baron Nashor"),
     "slayRiftHerald": ("herald", "Rift Herald"),
-    "slayVoraciousAtakhan": ("atakhan", "Atakhan"),
-    "slayRuinousAtakhan": ("atakhan", "Atakhan"),
     "slayElderDragon": ("elder", "Elder Dragon"),
     "slayVoidGrub": ("grubs", "Void Grubs"),
 }
 DRAKE_RE = re.compile(r"^slay(\w+)Drake$")
+ATAKHAN_RE = re.compile(r"^slay\w*Atakhan$")  # Voracious, Ruinous and Thornbound forms
 OBJECTIVE_FAMILIES = ("dragon", "grubs", "herald", "baron", "atakhan", "elder")
 
 
@@ -35,6 +34,8 @@ def classify_objective(action_target: str) -> tuple[str, str] | None:
     """Map a GRID objective id (e.g. ``slayCloudDrake``) to (family, label)."""
     if action_target in EPIC:
         return EPIC[action_target]
+    if ATAKHAN_RE.match(action_target):
+        return ("atakhan", "Atakhan")
     m = DRAKE_RE.match(action_target)
     if m:
         kind = m.group(1)
@@ -107,13 +108,15 @@ def parse_series(path: Path, series_id: str, rosters: dict[str, dict] | None = N
     sessions = 0
     dead: dict[str, set[str]] = {}
     for env in read_jsonl_zst(path):
+        if sessions > 1:
+            break
         for ev in env["events"]:
             typ = ev["type"]
             if typ == "grid-started-feed":
                 sessions += 1
                 continue
             if sessions > 1:  # second sessions are documented invalid fragments
-                return [games[g] for g in order if not games[g].rolled_back]
+                break
             if typ == "series-!started-game":
                 gid = ev["target"]["id"]
                 if gid in games:
@@ -161,9 +164,26 @@ def parse_series(path: Path, series_id: str, rosters: dict[str, dict] | None = N
             if typ == "team-won-game":
                 game.winner = ev["actor"]["id"]
                 game.duration = t
-            elif typ == "series-ended-game":
-                game.duration = max(game.duration, t)
-    return [games[g] for g in order if not games[g].rolled_back]
+            elif typ == "series-ended-game" and not game.duration:
+                game.duration = t
+    kept = [games[g] for g in order if not games[g].rolled_back]
+    for g in kept:
+        _finalise(g)
+    return kept
+
+
+def _finalise(game: Game) -> None:
+    """Order snapshots by clock, drop post-game frames and unused substitutes."""
+    # The feed clock can step back a second; the later message wins for a repeated second.
+    by_second = {s.t: s for s in game.snapshots if not game.duration or s.t <= game.duration}
+    game.snapshots = [by_second[t] for t in sorted(by_second)]
+    seen = {pid for s in game.snapshots for pid in s.pos}
+    for tid in game.teams:
+        listed = [pid for pid, p in game.players.items() if p["team"] == tid]
+        if len(listed) > 5:
+            for pid in listed:
+                if pid not in seen:  # on the roster but never on the map
+                    del game.players[pid]
 
 
 def _roster_from_state(game: Game, ev: dict) -> None:
@@ -223,6 +243,9 @@ def _record_event(game: Game, ev: dict, typ: str, t: int, ref: dict, dead: set[s
         game.events.append({**base, "kind": "kill", "player": actor["id"],
                             "team": _team_of_player(game, actor["id"], ev),
                             "victim": target["id"], "pos": _actor_pos(ev)})
+    elif typ in ("team-killed-player", "game-killed-player"):
+        # Execution by minions, towers or monsters: the player is dead, but nobody gets a kill.
+        dead.add(target["id"])
     elif typ == "game-respawned-player":
         dead.discard(target.get("id"))
     elif typ in ("player-destroyed-tower", "team-destroyed-tower"):

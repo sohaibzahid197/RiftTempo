@@ -24,7 +24,7 @@ Research date: 5 December 2026. Official Rules read directly at https://cloud9.d
 
 ## Judging (earlier read of the Rules' judging section)
 
-Stage 1 pass/fail: fits the theme and reasonably uses a JetBrains tool. Stage 2, equally weighted: Technological Implementation (JetBrains use), Design, Potential Impact, Quality of the Idea, Presentation. Ties broken in that order. **Implication:** genuine, visible JetBrains use is both a gate and the first tie-breaker — currently the project's biggest gap (see `docs/JETBRAINS_USAGE.md`).
+Stage 1 pass/fail: fits the theme and reasonably uses a JetBrains tool. Stage 2, equally weighted: Technological Implementation (JetBrains use), Design, Potential Impact, Quality of the Idea, Presentation. Ties broken in that order. **Implication:** genuine, visible JetBrains use is both a gate and the first tie-breaker — met with WebStorm and PyCharm; more use would help (see `docs/JETBRAINS_USAGE.md`).
 
 ## Strategy
 

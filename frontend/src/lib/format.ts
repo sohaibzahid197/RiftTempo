@@ -1,4 +1,4 @@
-import type { Rate } from '../types'
+import type { ObjectiveWindow, Rate } from '../types'
 
 export function clock(sec: number): string {
   const s = Math.max(0, Math.round(sec))
@@ -25,6 +25,11 @@ export function signed(n: number | null | undefined, unit = ''): string {
 
 export function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+}
+
+/** Objective name, marking the fourth drake that gives a team Dragon Soul. */
+export function windowLabel(w: Pick<ObjectiveWindow, 'label' | 'soul'>): string {
+  return w.soul ? `${w.label} (Dragon Soul)` : w.label
 }
 
 export const FAMILY_NAME: Record<string, string> = {

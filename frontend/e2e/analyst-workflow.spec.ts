@@ -16,12 +16,17 @@ test('analyst workflow: team → finding evidence → timeline → window → pl
   // 3. Every finding has a label and a sample size
   const findings = page.getByTestId('finding')
   await expect(findings.first()).toBeVisible()
-  await expect(findings.first().locator('.badge')).toHaveText(/Observed|Calculated|Association/)
+  for (const card of await findings.all()) {
+    await expect(card.locator('.badge')).toHaveText(/Observed|Calculated|Association/)
+    await expect(card.locator('.ratebar-meta')).toHaveText(/\d+\/\d+ · 95% CI/)
+  }
 
   // 4. View the evidence behind a finding
   await findings.first().getByRole('button', { name: /View evidence/ }).click()
   const drawer = page.getByRole('dialog', { name: 'Evidence' })
   await expect(drawer.locator('tbody tr').first()).toBeVisible({ timeout: 30_000 })
+  const stat = (await findings.first().locator('.ratebar-meta').textContent())!.match(/(\d+)\/(\d+)/)!
+  await expect(drawer.locator('.dot-hl')).toHaveCount(Number(stat[1]))
 
   // 5. Save the finding with a coaching note later
   await page.keyboard.press('Escape')
@@ -31,13 +36,13 @@ test('analyst workflow: team → finding evidence → timeline → window → pl
   // 6. Select a match and open the Macro Decision Timeline
   await page.getByRole('tab', { name: 'Matches' }).click()
   await page.getByRole('link', { name: 'Timeline →' }).first().click()
-  await expect(page.getByRole('img', { name: 'Macro decision timeline' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Macro decision timeline' })).toBeVisible()
 
   // 7. Inspect an objective window
   await page.locator('.wbtn').first().click()
   const inspector = page.getByTestId('window-inspector')
   await expect(inspector).toBeVisible()
-  await inspector.getByRole('button', { name: 'Take' }).click()
+  await inspector.getByRole('button', { name: 'Take', exact: true }).click()
   await expect(inspector.getByRole('img', { name: /Player positions/ })).toBeVisible()
   await inspector.getByText('GRID source references').click()
   await expect(inspector.getByText(/seq #\d+ · event/).first()).toBeVisible()
@@ -70,6 +75,11 @@ test('analyst workflow: team → finding evidence → timeline → window → pl
 test('unknown team shows an error state, not a crash', async ({ page }) => {
   await page.goto('/#/team/does-not-exist/findings')
   await expect(page.getByRole('alert')).toBeVisible()
+})
+
+test('a malformed link does not blank the page', async ({ page }) => {
+  await page.goto('/#/team/%')
+  await expect(page.getByRole('link', { name: 'Overview' })).toBeVisible()
 })
 
 test('method page states what the data cannot show', async ({ page }) => {

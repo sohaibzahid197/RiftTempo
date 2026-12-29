@@ -20,4 +20,7 @@ test('performance budgets', async ({ page }) => {
   expect(team).toBeLessThan(3000)
   expect(timeline).toBeLessThan(3000)
   expect(evidence).toBeLessThan(15000)
+  expect(rows).toBeGreaterThan(20)
+  expect(filter).toBeLessThan(1000)
+  expect(select).toBeLessThan(1000)
 })

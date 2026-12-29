@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { GameView } from './components/GameView'
 import { HomeView } from './components/HomeView'
 import { MethodView } from './components/MethodView'
@@ -25,6 +26,11 @@ function Shell() {
   const [q, setQ] = useState('')
   const activeTeam = route.name === 'team' ? route.teamId : route.name === 'game' ? route.focus : undefined
   const teams = idx.status === 'ready' ? idx.data.teams.filter((t) => t.name.toLowerCase().includes(q.toLowerCase())) : []
+  const teamName = idx.status === 'ready' ? idx.data.teams.find((t) => t.teamId === activeTeam)?.name : undefined
+  const pageName = { home: 'Overview', team: teamName, game: teamName && `${teamName} match timeline`, playbook: 'Playbook', method: 'Method & limits' }[route.name]
+  useEffect(() => {
+    document.title = pageName ? `${pageName} · RiftTempo` : 'RiftTempo'
+  }, [pageName])
   return (
     <div className="shell">
       <aside className="side">
@@ -36,13 +42,13 @@ function Shell() {
           RiftTempo
         </a>
         <nav className="nav">
-          <a className={route.name === 'home' ? 'on' : ''} href={href({ name: 'home' })}>
+          <a aria-current={route.name === 'home' ? 'page' : undefined} className={route.name === 'home' ? 'on' : ''} href={href({ name: 'home' })}>
             Overview
           </a>
-          <a className={route.name === 'playbook' ? 'on' : ''} href={href({ name: 'playbook' })}>
+          <a aria-current={route.name === 'playbook' ? 'page' : undefined} className={route.name === 'playbook' ? 'on' : ''} href={href({ name: 'playbook' })}>
             Playbook {pb.entries.length > 0 && <span className="count">{pb.entries.length}</span>}
           </a>
-          <a className={route.name === 'method' ? 'on' : ''} href={href({ name: 'method' })}>
+          <a aria-current={route.name === 'method' ? 'page' : undefined} className={route.name === 'method' ? 'on' : ''} href={href({ name: 'method' })}>
             Method & limits
           </a>
         </nav>
@@ -50,7 +56,7 @@ function Shell() {
         <input className="side-search" placeholder="Filter teams" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter teams" />
         <nav className="nav teams">
           {teams.map((t) => (
-            <a key={t.teamId} className={activeTeam === t.teamId ? 'on' : ''} href={href({ name: 'team', teamId: t.teamId, tab: 'findings' })}>
+            <a key={t.teamId} aria-current={activeTeam === t.teamId ? 'true' : undefined} className={activeTeam === t.teamId ? 'on' : ''} href={href({ name: 'team', teamId: t.teamId, tab: 'findings' })}>
               <span>{t.name}</span>
               <span className="muted num small">{t.games}</span>
             </a>
@@ -58,11 +64,13 @@ function Shell() {
         </nav>
       </aside>
       <main className="main">
+        <ErrorBoundary resetKey={JSON.stringify(route)}>
         {route.name === 'home' && <HomeView />}
         {route.name === 'team' && <TeamView key={route.teamId} teamId={route.teamId} tab={route.tab} />}
         {route.name === 'game' && <GameView gameId={route.gameId} focus={route.focus} window={route.window} />}
         {route.name === 'playbook' && <PlaybookView opponent={route.opponent} />}
         {route.name === 'method' && <MethodView />}
+        </ErrorBoundary>
       </main>
     </div>
   )

@@ -1,25 +1,52 @@
 import type { Playbook, PlaybookEntry } from '../types'
 
-const KEY = 'rifttempo.playbook.v1'
+export const KEY = 'rifttempo.playbook.v1'
 
 export function emptyPlaybook(): Playbook {
   return { entries: [], checklist: {} }
 }
 
-export function loadPlaybook(storage: Storage = localStorage): Playbook {
+export function loadPlaybook(storage?: Storage): Playbook {
   try {
-    const raw = storage.getItem(KEY)
+    const raw = (storage ?? localStorage).getItem(KEY)
     if (!raw) return emptyPlaybook()
-    const pb = JSON.parse(raw) as Playbook
-    if (!Array.isArray(pb.entries) || typeof pb.checklist !== 'object') return emptyPlaybook()
-    return pb
+    return normalise(JSON.parse(raw))
   } catch {
     return emptyPlaybook()
   }
 }
 
-export function savePlaybook(pb: Playbook, storage: Storage = localStorage): void {
-  storage.setItem(KEY, JSON.stringify(pb))
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const text = (v: unknown) => (typeof v === 'string' ? v : '')
+
+/** Keeps every usable entry and drops damaged ones, so one bad record cannot break the app. */
+function normalise(raw: unknown): Playbook {
+  if (!isObject(raw)) return emptyPlaybook()
+  const entries = (Array.isArray(raw.entries) ? raw.entries : [])
+    .filter((e) => isObject(e) && text(e.id) && text(e.opponentId) && text(e.title))
+    .map((e) => ({
+      ...e,
+      opponentName: text(e.opponentName),
+      evidenceText: text(e.evidenceText),
+      note: text(e.note),
+      evidenceIds: Array.isArray(e.evidenceIds) ? e.evidenceIds.filter((i: unknown) => typeof i === 'string') : [],
+    })) as PlaybookEntry[]
+  const checklist: Playbook['checklist'] = {}
+  for (const [opp, list] of Object.entries(isObject(raw.checklist) ? raw.checklist : {})) {
+    if (!Array.isArray(list)) continue
+    checklist[opp] = list.filter((c) => isObject(c) && text(c.id) && text(c.text)).map((c) => ({ id: c.id, text: c.text, done: c.done === true }))
+  }
+  return { entries, checklist }
+}
+
+/** Returns false when the browser refuses (storage blocked or full). */
+export function savePlaybook(pb: Playbook, storage?: Storage): boolean {
+  try {
+    ;(storage ?? localStorage).setItem(KEY, JSON.stringify(pb))
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function newId(): string {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { clock, pct, signed } from './format'
 import { splitWindowId } from './data'
+import { frameAt } from './frames'
 import { href, parseHash } from './router'
 import {
   addChecklistItem,
@@ -44,6 +45,14 @@ describe('router', () => {
   it('defaults the team tab and falls back to home', () => {
     expect(parseHash('#/team/1')).toEqual({ name: 'team', teamId: '1', tab: 'findings' })
     expect(parseHash('#/nonsense')).toEqual({ name: 'home' })
+    expect(parseHash('#/team/%')).toEqual({ name: 'team', teamId: '%', tab: 'findings' })
+  })
+})
+
+describe('frameAt', () => {
+  const frames = [10, 13, 16].map((t) => ({ t, p: {}, d: [], n: {} }))
+  it('uses the latest frame at or before the moment, never a later one', () => {
+    expect([9, 10, 12, 13, 99].map((t) => frameAt(frames, t)?.t)).toEqual([undefined, 10, 10, 13, 16])
   })
 })
 
@@ -77,6 +86,7 @@ describe('playbook', () => {
   it('exports a Markdown report with labels, evidence and notes', () => {
     let pb = addEntry(emptyPlaybook(), { ...base, kind: 'association', note: 'Check draft too' })
     pb = addChecklistItem(pb, 't1', 'Review Baron setups')
+    pb = addEntry(pb, { ...base, opponentId: 't2', opponentName: 'Team Two', title: 'Other team finding' })
     const md = toMarkdown(pb, 't1', 'Team One', new Date('2026-12-05T00:00:00Z'))
     expect(md).toContain('# Preparation report: Team One')
     expect(md).toContain('2026-12-05')
@@ -84,6 +94,7 @@ describe('playbook', () => {
     expect(md).toContain('Evidence: 1 objective window(s) — g:1')
     expect(md).toContain('**Coach note:** Check draft too')
     expect(md).toContain('- [ ] Review Baron setups')
+    expect(md).not.toContain('Other team finding')
   })
 
   it('persists to storage and survives corrupt data', () => {
@@ -95,7 +106,11 @@ describe('playbook', () => {
     const pb = addEntry(emptyPlaybook(), base)
     savePlaybook(pb, storage)
     expect(loadPlaybook(storage).entries[0].title).toBe('Secures 58%')
-    store.set('rifttempo.playbook.v1', '{not json')
-    expect(loadPlaybook(storage)).toEqual(emptyPlaybook())
+    for (const bad of ['{not json', 'null', '{"entries":[],"checklist":null}']) {
+      store.set('rifttempo.playbook.v1', bad)
+      expect(loadPlaybook(storage)).toEqual(emptyPlaybook())
+    }
+    store.set('rifttempo.playbook.v1', JSON.stringify({ entries: [null, { id: 'a', opponentId: 't1', title: 'Kept' }], checklist: { t1: 'x' } }))
+    expect(loadPlaybook(storage)).toEqual({ entries: [expect.objectContaining({ title: 'Kept', note: '', evidenceIds: [] })], checklist: {} })
   })
 })

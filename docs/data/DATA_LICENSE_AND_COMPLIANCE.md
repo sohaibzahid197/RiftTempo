@@ -16,7 +16,7 @@ Controls:
   git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|stl-hackathon-2026-grid-starter|public/data'
   ```
   must print nothing. Verified with `git add -n .` on 5 Dec 2026: no data files would be staged.
-- No data is sent to any server; the app is static and local. Data was processed by Claude Code during development as the licence's AI-tools clause permits; the user should ensure training opt-out is enabled on their Claude account.
+- No data is sent to any server; the app is static and local. Data was processed by Claude Code during development as the licence's AI-tools clause permits; the licence requires the AI-training opt-out to be on, which the user must confirm on their Claude account.
 - No Riot artwork or logos: the minimap is an original schematic drawn with SVG strokes; the brand mark is original.
 - Screenshots show in-game nicknames and team names as recorded by GRID; no real names exist in the data.
 - Footer credits: "Match data provided by GRID; not endorsed by Riot Games."

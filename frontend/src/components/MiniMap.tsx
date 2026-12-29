@@ -43,8 +43,9 @@ export function MiniMap({
           const isFocus = pl.team === focus
           return (
             <g key={pid} transform={`translate(${px} ${y(py)})`} opacity={dead ? 0.35 : 1}>
+              {/* names sit above one team and below the other, so clusters stay readable */}
               <circle r="380" className={isFocus ? 'mm-p-focus' : 'mm-p-opp'} strokeDasharray={dead ? '120 90' : undefined} />
-              <text className="mm-label" y="-520" textAnchor="middle">
+              <text className="mm-label" y={isFocus ? -520 : 900} textAnchor="middle">
                 {pl.name.slice(0, 8)}
               </text>
               <title>

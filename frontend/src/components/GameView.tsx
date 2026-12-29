@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { loadGame } from '../lib/data'
-import { clock, FAMILY_NAME, shortDate, signed } from '../lib/format'
-import { addEntry } from '../lib/playbook'
+import { useEffect, useRef, useState } from 'react'
+import { loadGame, loadIndex } from '../lib/data'
+import { clock, FAMILY_NAME, shortDate, signed, windowLabel } from '../lib/format'
+import { addEntry, updateNote } from '../lib/playbook'
 import { usePlaybook } from '../lib/usePlaybook'
 import { go, href } from '../lib/router'
 import { useAsync } from '../lib/useAsync'
@@ -18,7 +18,7 @@ export function GameView({ gameId, focus, window: wIdx }: { gameId: string; focu
   if (state.status === 'loading') return <Loading label="Loading match timeline" />
   if (state.status === 'error') return <ErrorState message={state.error} />
   const game = state.data
-  const f = focus && game.teams[focus] ? focus : Object.keys(game.teams)[0]
+  const f = focus && Object.hasOwn(game.teams, focus) ? focus : Object.keys(game.teams)[0]
   return <GameInner game={game} focus={f} selected={wIdx ?? null} />
 }
 
@@ -29,6 +29,8 @@ function GameInner({ game, focus, selected }: { game: GameData; focus: string; s
   const select = (i: number | null) => go({ name: 'game', gameId: game.gameId, focus, window: i ?? undefined })
   const w = selected !== null ? game.windows[selected] : null
   const winner = game.teams[game.winner]?.name
+  const idx = useAsync(loadIndex, [])
+  const hasTeamPage = idx.status === 'ready' && idx.data.teams.some((t) => t.teamId === focus)
 
   const visibleWindows = game.windows
     .map((x, i) => [x, i] as const)
@@ -39,7 +41,12 @@ function GameInner({ game, focus, selected }: { game: GameData; focus: string; s
       <header className="page-head">
         <div>
           <div className="eyebrow">
-            <a href={href({ name: 'team', teamId: focus, tab: 'matches' })}>← {game.teams[focus].name}</a> · Macro Decision Timeline
+            {hasTeamPage && (
+              <>
+                <a href={href({ name: 'team', teamId: focus, tab: 'matches' })}>← {game.teams[focus].name}</a> ·{' '}
+              </>
+            )}
+            Macro Decision Timeline
           </div>
           <h1>
             {game.teams[focus].name} <span className="muted">vs</span> {game.teams[opp].name}
@@ -72,7 +79,9 @@ function GameInner({ game, focus, selected }: { game: GameData; focus: string; s
             <span className="sw sw-focus" /> {game.teams[focus].name} <span className="sw sw-opp" /> {game.teams[opp].name}
           </span>
         </div>
-        <Timeline game={game} focus={focus} filter={filter} selected={selected} onSelect={select} cursor={w ? w.t : null} />
+        <div className="timeline-scroll">
+          <Timeline game={game} focus={focus} filter={filter} selected={selected} onSelect={select} cursor={w ? w.t : null} />
+        </div>
         <div className="muted small">
           Shaded bands are objective windows (90 s before to 30 s after each take). Click an objective to inspect it. Gold diff
           is {game.teams[focus].name}'s team net worth minus the opponent's.
@@ -98,7 +107,7 @@ function GameInner({ game, focus, selected }: { game: GameData; focus: string; s
               <li key={x.id}>
                 <button className={`wbtn ${selected === i ? 'on' : ''}`} onClick={() => select(i)}>
                   <span className="num">{clock(x.t)}</span>
-                  <span>{x.label}</span>
+                  <span>{windowLabel(x)}</span>
                   <span className={x.securedBy === focus ? 'tag tag-focus' : x.securedBy ? 'tag tag-opp' : 'tag'}>
                     {x.securedBy ? game.teams[x.securedBy].name : 'Split'}
                   </span>
@@ -128,13 +137,18 @@ function WindowInspector({ game, w, focus, opp }: { game: GameData; w: Objective
   const { pb, update } = usePlaybook()
   const st = w.state[String(offset)]
   const frame = frameAt(game.frames, w.t + offset)
-  const title = `${w.label} at ${clock(w.t)} — ${game.teams[focus].name} vs ${game.teams[opp].name} (${shortDate(game.date)}, G${game.number})`
-  const saved = pb.entries.some((e) => e.title === title && e.opponentId === focus)
+  const card = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    card.current?.scrollIntoView?.({ block: 'nearest' }) // newer browsers return a promise: do not return it
+  }, [])
+  const label = windowLabel(w)
+  const title = `${label} at ${clock(w.t)} — ${game.teams[focus].name} vs ${game.teams[opp].name} (${shortDate(game.date)}, G${game.number})`
+  const saved = pb.entries.find((e) => e.title === title && e.opponentId === focus)
   const ctx = game.events.filter((e) => w.contextEvents.includes(e.ref.eventId))
 
   const s30 = w.state['-30']
   const summary = [
-    `${w.label} taken at ${clock(w.t)} by ${w.securedBy ? game.teams[w.securedBy].name : 'both teams (split camp)'}.`,
+    `${label} taken at ${clock(w.t)} by ${w.securedBy ? game.teams[w.securedBy].name : 'both teams (split camp)'}.`,
     s30
       ? `30 s before: ${s30.teams[focus].near} ${game.teams[focus].name} vs ${s30.teams[opp].near} ${game.teams[opp].name} players alive within 2,500 units.`
       : '30 s before: no position snapshot within 10 s, so proximity is not reported.',
@@ -142,17 +156,17 @@ function WindowInspector({ game, w, focus, opp }: { game: GameData; w: Objective
   ].join(' ')
 
   return (
-    <div className="card inspector" data-testid="window-inspector">
+    <div className="card inspector" ref={card} data-testid="window-inspector">
       <div className="eyebrow">Objective window</div>
       <h2>
-        {w.label} <span className="muted num">{clock(w.t)}</span>
+        {label} <span className="muted num">{clock(w.t)}</span>
       </h2>
       <p className="detail">{summary}</p>
       <div className="inspector-grid">
         <div>
-          <div className="seg" role="tablist" aria-label="Moment">
+          <div className="seg" role="group" aria-label="Moment">
             {OFFSETS.map((o) => (
-              <button key={o} className={`seg-btn ${offset === o ? 'on' : ''}`} onClick={() => setOffset(o)}>
+              <button key={o} aria-pressed={offset === o} className={`seg-btn ${offset === o ? 'on' : ''}`} onClick={() => setOffset(o)}>
                 {o === 0 ? 'Take' : `t${o}s`}
               </button>
             ))}
@@ -247,10 +261,10 @@ function WindowInspector({ game, w, focus, opp }: { game: GameData; w: Objective
         </div>
       </div>
       <div className="save-row">
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Coaching note (optional): what should the team look for?" rows={2} aria-label="Coaching note" />
+        <textarea value={saved ? saved.note : note} onChange={(e) => (saved ? update((p) => updateNote(p, saved.id, e.target.value)) : setNote(e.target.value))} placeholder="Coaching note (optional): what should the team look for?" rows={2} aria-label="Coaching note" />
         <button
           className="btn"
-          disabled={saved}
+          disabled={!!saved}
           onClick={() =>
             update((p) =>
               addEntry(p, {

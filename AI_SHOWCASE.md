@@ -18,7 +18,8 @@ No productivity percentages are claimed: none were measured.
    - A cross-check script compared every game against GRID's official tables (winner, team IDs, per-team kills = final score): 441/441 pass.
    - Investigating "skipped" games showed 9 real games dropped because substitutions listed an 11th player.
 5. **Catching statistical traps.** The first build showed every team-vs-league comparison at exactly 50%. The AI recognised this as a symmetry artefact (every objective has two sides) and replaced it with the spread of per-team rates.
-6. **Human-reviewed decisions.** Scope, the GO decision, honesty rules (labels, minimum samples, no causal language), and anything public (publishing, video, Devpost) stay with the developer.
+6. **Ten reviewers, then fixes.** On 28 Dec, ten separate Claude Code agents each checked one area without being allowed to edit. An independent recount of the raw feeds showed that 148 of 228 Atakhan takes were missing because one of three event names was not mapped. All earlier tests and checks had passed. Another reviewer broke the code on purpose and showed the tests did not notice, so the suite grew from 36 to 59 tests.
+7. **Human-reviewed decisions.** Scope, the GO decision, honesty rules (labels, minimum samples, no causal language), and anything public (publishing, video, Devpost) stay with the developer.
 
 ## Evidence in the repo
 Unit tests `analytics/tests/test_analytics.py`, validation script `scripts/validate_data.py`, reports in `docs/testing/`, decisions in `docs/DECISION_LOG.md`.
@@ -27,8 +28,8 @@ Unit tests `analytics/tests/test_analytics.py`, validation script `scripts/valid
 The core analytics and first UI were written with Claude Code before the IDEs were set up. The JetBrains IDEs then did review and verification work, which found a real problem:
 
 1. **WebStorm found a type-checking gap the CLI hid.** Opening `components.test.tsx` showed six TS2339 errors (`toBeInTheDocument` does not exist). `tsc -b` passed, because every tsconfig excluded the test files, so they were never type-checked. A first fix (a stand-alone `.d.ts`) did not clear the IDE errors; the real fix was `frontend/tsconfig.test.json`, which covers the tests with jest-dom types and is referenced from `tsconfig.json`. After restarting the TypeScript service the errors cleared, and `tsc -b` now checks both test files.
-2. **WebStorm test runner.** All 12 Vitest tests run green from the IDE (`screenshots/08-webstorm-vitest-run.jpg`).
-3. **PyCharm test runner.** With the project `.venv` (Python 3.14.7) as interpreter, all 20 analytics tests pass in PyCharm's pytest runner (`screenshots/09-pycharm-pytest-run.webp`).
+2. **WebStorm test runner.** All 12 Vitest tests of that day ran green from the IDE: 9 in `lib.test.ts`, 3 in `components.test.tsx`. `screenshots/08-webstorm-vitest-run.jpg` shows the component run, with the six type errors before the fix.
+3. **PyCharm test runner.** With the project `.venv` (Python 3.14.7) as interpreter, all 20 analytics tests of that day passed in PyCharm's pytest runner (`screenshots/09-pycharm-pytest-run.png`).
 4. **Project settings committed.** `.idea/` from WebStorm/PyCharm is in the repo; personal `workspace.xml` is ignored.
 
 Same session, outside the IDE: the 5 lint warnings were fixed with Claude Code, and Playwright was found to be silently testing a different local app on port 5180, so it moved to its own port (5187) and stopped reusing existing servers.

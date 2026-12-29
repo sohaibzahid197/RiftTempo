@@ -8,9 +8,12 @@ import pytest
 
 from rifttempo import ingest
 from rifttempo.ingest import Game, Snapshot, classify_objective, parse_series
-from rifttempo.patterns import findings, objective_profile, player_involvement, phase_tempo, draft_summary
+from rifttempo.build import build
+from rifttempo.patterns import (cross_map, draft_summary, findings, league_baseline, objective_profile,
+                                pct, phase_tempo, player_involvement)
 from rifttempo.stats import rate, reliability, wilson
-from rifttempo.windows import build_windows, group_objectives, near_count, setup_edge, snapshot_at, MAX_STALENESS
+from rifttempo.windows import (MAX_STALENESS, alive_count, build_windows, gold_diff, group_objectives, near_count,
+                               setup_edge, snapshot_at)
 
 A, B = "tA", "tB"
 
@@ -47,7 +50,11 @@ def snap(t, near_a, near_b, loc=(10000, 4000), dead=(), net=(1000, 1000)):
     ("slayElderDrake", ("elder", "Elder Dragon")),
     ("slayBaron", ("baron", "Baron Nashor")),
     ("slayVoidGrub", ("grubs", "Void Grubs")),
+    ("slayRiftHerald", ("herald", "Rift Herald")),
     ("slayVoraciousAtakhan", ("atakhan", "Atakhan")),
+    ("slayRuinousAtakhan", ("atakhan", "Atakhan")),
+    ("slayThornboundAtakhan", ("atakhan", "Atakhan")),
+    ("slayDragon", None),  # GRID also emits this generic twin of every drake take
     ("slayRiftScuttlerTop", None),
 ])
 def test_classify_objective(raw, expected):
@@ -83,6 +90,8 @@ def test_near_count_excludes_dead_and_far():
     g = make_game()
     assert near_count(s, g, A, (10000, 4000)) == 2  # a0 dead, a3/a4 far
     assert near_count(s, g, B, (10000, 4000)) == 2
+    s.pos["a1"], s.pos["a2"] = (12500, 4000), (12501, 4000)
+    assert near_count(s, g, A, (10000, 4000)) == 1  # 2,500 units is near, 2,501 is not
 
 
 # --- windows -----------------------------------------------------------------
@@ -92,6 +101,17 @@ def test_grubs_grouped_into_camps():
                               (395, "grubs", A, [1, 1]), (700, "grubs", A, [1, 1])])
     groups = group_objectives(g)
     assert [len(x) for x in groups] == [3, 1]
+
+
+def test_other_objective_does_not_split_a_grub_camp():
+    g = make_game(objectives=[(360, "grubs", A, [1, 1]), (370, "dragon", B, [1, 1]), (380, "grubs", A, [1, 1])])
+    assert [[e["t"] for e in x] for x in group_objectives(g)] == [[360, 380], [370]]
+
+
+def test_alive_counts_only_players_on_the_map():
+    g = make_game()
+    g.players["a5"] = {"name": "Sub", "team": A, "champion": None, "slot": 5}
+    assert alive_count(snap(0, 0, 0, dead=("a0",)), g, A) == 4
 
 
 def test_window_metrics_and_evidence():
@@ -144,11 +164,85 @@ def test_profile_counts_and_association():
     assert p["secureWithEdge"]["k"] == 6 and p["secureWithEdge"]["n"] == 7
     assert p["secureWithoutEdge"]["k"] == 2 and p["secureWithoutEdge"]["n"] == 7
     fs = findings(A, "Alpha", {"dragon": p}, {}, [])
-    kinds = {f["kind"] for f in fs}
-    assert kinds == {"calculated", "observed", "association"}
-    assoc = next(f for f in fs if f["kind"] == "association")
-    assert "not cause and effect" in assoc["detail"]
-    assert all(set(f["evidence"]) <= {w["id"] for w in ws} for f in fs)
+    by = {f["id"].split(":")[-1]: f for f in fs}
+    assert {k: f["kind"] for k, f in by.items()} == {
+        "secure": "observed", "edge": "calculated", "assoc": "association"}
+    assert by["secure"]["title"] == "Secures 57% of dragon windows"
+    assert by["assoc"]["title"] == "Dragon take rate: 86% with a numbers edge vs 29% without"
+    assert "not cause and effect" in by["assoc"]["detail"]
+    all_ids = [w["id"] for w in ws]
+    took = [w["id"] for w in ws if w["securedBy"] == A]
+    assert by["secure"]["evidence"] == all_ids and by["secure"]["highlight"] == took
+    assert by["edge"]["highlight"] == all_ids[:7]
+    assert by["assoc"]["evidence"] == all_ids and by["assoc"]["highlight"] == all_ids[:6]
+
+
+def test_percentages_round_like_the_app():
+    assert [pct(x) for x in (0.125, 0.5, 0.005, None)] == ["13%", "50%", "1%", "–"]
+
+
+def test_evidence_leaves_out_windows_without_a_snapshot():
+    ws = windows_for_profile(6, 1, 2, 5)
+    ws[0]["state"]["-30"] = None
+    fs = findings(A, "Alpha", objective_profile(ws, A), {}, [])
+    for f in fs:
+        assert len(f["highlight"]) == f["stat"]["k"]
+        assert len(f["evidence"]) == f["stat"]["n"] + f.get("compare", {"n": 0})["n"]
+    assert ws[0]["id"] not in next(f for f in fs if f["id"].endswith(":edge"))["evidence"]
+
+
+def test_gold_sign_and_behind_condition():
+    loc = [10000.0, 4000.0]
+    ws = []
+    for i, (net, taker) in enumerate([((5000, 9000), A)] * 2 + [((5000, 9000), B)] * 3 + [((9000, 5000), A)] * 4):
+        g = make_game(objectives=[(600, "dragon", taker, loc)], snaps=[snap(t, 1, 1, net=net) for t in range(500, 621, 2)])
+        g.game_id = f"g{i}"
+        ws += build_windows(g)
+    assert gold_diff(ws[0], A) == -4000 and gold_diff(ws[0], B) == 4000
+    behind = objective_profile(ws, A)["dragon"]["securedWhileBehind"]
+    assert (behind["k"], behind["n"]) == (2, 5)
+
+
+def test_stands_out_needs_a_big_sample_and_a_league_value_outside_the_interval():
+    def secure(n_take, n_lose, league_rate):
+        p = objective_profile(windows_for_profile(n_take, n_lose, 0, 0), A)
+        return next(f for f in findings(A, "Alpha", p, {"dragon": {"medianTeamSecureRate": league_rate}}, [])
+                    if f["id"].endswith(":secure"))
+    assert secure(28, 2, 0.5)["standsOut"] is True
+    assert secure(28, 2, 0.9)["standsOut"] is False  # league inside the interval
+    assert secure(9, 1, 0.1)["standsOut"] is False  # only 10 cases
+
+
+def test_league_baseline_pools_both_sides():
+    ws = windows_for_profile(6, 1, 2, 5)
+    lg = league_baseline(ws, {t: objective_profile(ws, t) for t in (A, B)}, {})["dragon"]
+    # every window has exactly one side with the edge: 6 + 5 of 14 took it
+    assert (lg["secureWithEdge"]["k"], lg["secureWithEdge"]["n"]) == (11, 14)
+    assert lg["teamSecureRange"] == pytest.approx([6 / 14, 8 / 14])
+    assert lg["medianTeamSecureRate"] == pytest.approx(0.5)
+    # a single team with enough windows is not a league to compare with
+    alone = league_baseline(ws, {A: objective_profile(ws, A)}, {})["dragon"]
+    assert "medianTeamSecureRate" not in alone and "teamSecureRange" not in alone
+
+
+def test_dragon_soul_and_baron_trade():
+    loc = [10000.0, 4000.0]
+    objs = [(300 * i, "dragon", A, loc) for i in (1, 2, 3)] + [(1322, "dragon", A, loc), (1326, "baron", B, loc),
+                                                              (2000, "baron", B, loc), (2061, "dragon", A, loc)]
+    ws = build_windows(make_game(objectives=objs))
+    assert [w["t"] for w in ws if w["soul"]] == [1322]
+    x = cross_map(ws, A, {"g1": B})
+    assert (x["baronTrade"]["k"], x["baronTrade"]["n"], x["baronTrade"]["gamesWon"]) == (1, 2, 0)
+    assert x["baronTrade"]["hit"] == [w["id"] for w in ws if w["t"] == 1326]
+    assert (x["soulWins"]["k"], x["soulWins"]["n"]) == (0, 1)
+    assert cross_map(ws, B, {"g1": B})["baronTrade"]["n"] == 0
+    lg = league_baseline(ws, {}, {"g1": B})["crossMap"]
+    assert (lg["baronTradeGames"]["k"], lg["baronTradeGames"]["n"]) == (0, 1)
+    assert lg["baronNoTradeGames"]["n"] == 0
+    # Beta gives up a Baron with no dragon near it, and still wins
+    ws = build_windows(make_game(objectives=[(1500, "baron", A, loc), (1600, "dragon", B, loc)]))
+    lg = league_baseline(ws, {}, {"g1": B})["crossMap"]
+    assert (lg["baronNoTradeGames"]["k"], lg["baronNoTradeGames"]["n"], lg["baronTradeGames"]["n"]) == (1, 1, 0)
 
 
 def test_no_findings_below_min_sample():
@@ -159,9 +253,21 @@ def test_no_findings_below_min_sample():
 
 def test_player_involvement_counts_only_secured():
     ws = windows_for_profile(3, 2, 0, 0)
-    inv = player_involvement(ws, A, make_game().players)
-    top = {x["player"]: x for x in inv}
-    assert top["a0"]["k"] == 3 and top["a0"]["n"] == 3
+    mine = {pid: p for pid, p in make_game().players.items() if p["team"] == A}
+    everyone = {f"g{i}": set(mine) for i in range(5)}
+    rows = {x["player"]: x for x in player_involvement(ws, A, mine, everyone, "g4")}
+    assert rows["a0"]["k"] == 3 and rows["a0"]["n"] == 3
+    assert rows["a4"]["k"] == 0  # far away at t-30
+
+
+def test_player_involvement_ignores_games_not_played():
+    ws = windows_for_profile(3, 0, 0, 0)
+    mine = {pid: p for pid, p in make_game().players.items() if p["team"] == A}
+    played = {"g0": set(mine), "g1": set(mine) - {"a0"}, "g2": set(mine) - {"a0"}}
+    rows = player_involvement(ws, A, mine, played, "g2")
+    a0 = next(r for r in rows if r["player"] == "a0")
+    assert (a0["k"], a0["n"], a0["current"]) == (1, 1, False)
+    assert rows[-1]["player"] == "a0"  # latest lineup comes first
 
 
 def test_phase_tempo_and_draft():
@@ -169,12 +275,12 @@ def test_phase_tempo_and_draft():
                                            {"t": 900, "kind": "tower", "team": A},
                                            {"t": 950, "kind": "kill", "team": B}],
               "draft": [{"team": A, "action": "pick", "champion": "X"},
-                        {"team": B, "action": "ban", "champion": "Y"}]}]
+                        {"team": B, "action": "ban", "champion": "Y"}], "winner": A}]
     t = phase_tempo(games, A)
     assert t["early"]["killsPerGame"] == 1 and t["mid"]["structuresPerGame"] == 1
     assert t["late"]["games"] == 0 and t["late"]["killsPerGame"] is None
     d = draft_summary(games, A)
-    assert d["picks"][0]["champion"] == "X" and d["bannedAgainst"][0]["champion"] == "Y"
+    assert d["picks"][0] == {"champion": "X", "count": 1, "games": 1, "wins": 1} and d["bannedAgainst"][0]["champion"] == "Y"
 
 
 # --- feed parsing on a synthetic GRID-format feed --------------------------------
@@ -227,3 +333,84 @@ def test_parse_series_tracks_deaths_rollbacks_and_refs(tmp_path, monkeypatch):
     assert "b0" in at130.dead
     assert "b0" not in next(s for s in g.snapshots if s.t == 140).dead
     assert len({e["ref"]["eventId"] for e in g.events}) == len(g.events)
+
+
+def _start(gid):
+    return _ev("series-started-game", {"type": "series", "id": "s1"}, {"type": "game", "id": gid}, _state(gid, 0), True)
+
+
+def test_parse_series_towers_executions_clock_and_second_session(tmp_path, monkeypatch):
+    feed = {"id": "f", "type": "grid-started-feed", "actor": {}, "target": {}}
+    team, game = {"type": "team", "id": A}, {"type": "game", "id": "g"}
+    draft = {"id": "Ahri", "type": "character", "state": {"name": "Ahri"}}
+    envs = [
+        _env(1, 0, [feed]),
+        _env(2, 0, [_start("g")]),
+        _env(3, 0, [_ev("team-picked-character", team, draft, _state("g", 0))]),
+        _env(4, 0, [_ev("team-banned-character", team, draft, _state("g", 0))]),
+        _env(5, 101, [_ev("player-destroyed-tower", {"type": "player", "id": "a0"},
+                          {"type": "tower", "id": "red-top-1"}, _state("g", 101), eid="tower")]),
+        _env(6, 100, [_ev("team-killed-player", {"type": "team", "id": B}, {"type": "player", "id": "a2"}, _state("g", 100))]),
+        _env(7, 150, [_ev("team-won-game", team, game, _state("g", 150))]),
+        _env(8, 99999, [_ev("game-respawned-player", game, {"type": "player", "id": "a2"}, _state("g", 99999))]),
+        _env(9, 0, [feed]),
+        _env(10, 0, [_start("replayed")]),
+    ]
+    monkeypatch.setattr(ingest, "read_jsonl_zst", lambda p: iter(envs))
+    (g,) = parse_series(tmp_path / "x", "s1")  # the second feed session is ignored
+    assert [(e["kind"], e["team"]) for e in g.events] == [("tower", A)]  # an execution is not a kill
+    assert [d["action"] for d in g.draft] == ["pick", "ban"]
+    assert [s.t for s in g.snapshots] == [100, 101, 150]  # ordered, and nothing after the game ended
+    assert "a2" in g.snapshots[0].dead and g.duration == 150
+
+
+# --- whole build on a tiny synthetic dataset ---------------------------------------
+
+def _tiny_dataset(root: Path, monkeypatch):
+    (root / "meta").mkdir(parents=True)
+    (root / "lol").mkdir()
+    n = 6
+    (root / "lol" / "series.csv").write_text("series_id,event,stage,scheduled_start,file\n" + "".join(
+        f"s{i},LCS,Week 1,2026-01-0{i + 1}T00:00:00Z,lol/s{i}.jsonl.zst\n" for i in range(n)))
+    for i in range(n):
+        (root / "lol" / f"s{i}.jsonl.zst").write_text("")
+    (root / "meta" / "games.csv").write_text("title,series_id,game_id,game_number,session_valid\n" + "".join(
+        f"lol,s{i},g{i},3,{i != 5}\n" for i in range(n)))
+    (root / "meta" / "teams.csv").write_text(f"title,team_id,name\nlol,{A},Alpha\nlol,{B},Beta\n")
+    (root / "meta" / "rosters.csv").write_text(
+        "title,session,game_id,team_id,team_name,side,player_id,player_name,character_name\n")
+
+    def parse(path, series_id, rosters):
+        g = make_game(objectives=[(600, "dragon", A, [10000.0, 4000.0])], snaps=[snap(t, 4, 1) for t in range(500, 621)])
+        g.game_id, g.series_id, g.winner, g.duration = f"g{series_id[1:]}", series_id, A, 700
+        return [g]
+    monkeypatch.setattr("rifttempo.build.parse_series", parse)
+
+
+def test_build_writes_consistent_output_and_removes_stale_games(tmp_path, monkeypatch):
+    _tiny_dataset(tmp_path / "in", monkeypatch)
+    out = tmp_path / "out"
+    (out / "games").mkdir(parents=True)
+    (out / "games" / "stale.json").write_text("{}")
+    idx = build(tmp_path / "in", out, ("LCS",))
+    assert idx["gamesIncluded"] == 5 and idx["windows"] == 5
+    assert [s["reason"] for s in idx["skipped"]] == ["GRID marked session invalid"]
+    assert sorted(f.name for f in (out / "games").iterdir()) == [f"g{i}.json" for i in range(5)]
+    g = json.loads((out / "games" / "g0.json").read_text())
+    assert g["number"] == 3  # GRID's official number, not the feed order
+    w = g["windows"][0]
+    frame_times = {f["t"] for f in g["frames"]}
+    assert all(w["t"] + int(off) - st["staleness"] in frame_times for off, st in w["state"].items() if st)
+    team = json.loads((out / "teams" / f"{A}.json").read_text())
+    assert team["periods"]["all"]["wins"] == 5 and team["matches"][0]["gameId"] == "g4"
+    assert team["periods"]["recent"]["games"] == 5
+
+
+def test_build_without_usable_games_keeps_existing_output(tmp_path, monkeypatch):
+    _tiny_dataset(tmp_path / "in", monkeypatch)
+    out = tmp_path / "out"
+    (out / "games").mkdir(parents=True)
+    (out / "games" / "keep.json").write_text("{}")
+    with pytest.raises(SystemExit, match="Nothing was written"):
+        build(tmp_path / "in", out, ("LEC",))
+    assert (out / "games" / "keep.json").exists()

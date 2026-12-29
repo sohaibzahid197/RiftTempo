@@ -16,3 +16,7 @@
 | 5 Dec | No AI in the product | Deterministic text can't invent facts; no paid API |
 | 5 Dec | Focus/opponent colours, not blue/red | Analyst thinks "us vs them", side shown separately |
 | 5 Dec | Draft = counts only (P1) | Supports prep without distracting from macro core |
+| 28 Dec | Compare every finding with the league and rank by difference | "More players near means more dragons" is true of every team; coaches need what is different |
+| 28 Dec | Default to the latest year | Atakhan and old rosters do not matter for the next match |
+| 28 Dec | Player setup measured at t−30, only over games played | At the take, the last hitter is "near" by definition; absent players were diluted |
+| 28 Dec | Evidence list = exact sample, ● = exact count | The marks used to show the comparison group instead of the counted rows |

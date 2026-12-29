@@ -37,10 +37,11 @@ export function MethodView() {
       <h2>Finding labels</h2>
       <ul>
         <li>
-          <b>Observed</b>: a count of recorded events or positions.
+          <b>Observed</b>: a count of recorded events, such as who took each objective, shown with its 95% Wilson interval.
         </li>
         <li>
-          <b>Calculated</b>: a rate from a documented formula, shown with its 95% Wilson interval.
+          <b>Calculated</b>: a rate that depends on one of the definitions above (near, alive, gold behind, within 60 s), shown
+          with its 95% Wilson interval.
         </li>
         <li>
           <b>Association</b>: two measures that move together. Gold, timers, draft and side are not controlled for, so these
@@ -48,11 +49,32 @@ export function MethodView() {
         </li>
       </ul>
       <p>Findings need at least 5 cases. Sample size labels: under 5 insufficient, 5–9 low, 10–24 moderate, 25+ solid.</p>
+      <h2>League comparison</h2>
+      <ul>
+        <li>
+          <b>League</b>: the same measure pooled over every team in the selected period, including this one. Secure rates use
+          the median team instead (teams with 10+ windows), because a pooled secure rate is always about 50%.
+        </li>
+        <li>
+          <b>Stands out</b>: the league value lies outside the team's 95% interval, with at least 25 cases. With many measures
+          per team, some will stand out by chance, so treat it as where to look first.
+        </li>
+        <li>
+          <b>Dragon Soul</b>: a team's fourth elemental drake in a game, counted from the takes.
+        </li>
+        <li>
+          <b>Baron trade</b>: the opponent took Baron and the team took a dragon or Elder within 60 s before or after it.
+        </li>
+        <li>
+          <b>Player setup</b>: how often a player was near 30 s before the objectives the team secured, in games they played.
+        </li>
+      </ul>
       <h2>What the data cannot tell you</h2>
       <ul>
         <li>Vision: wards are not in the feed, so RiftTempo never claims vision control.</li>
         <li>Intent: a team being near a pit is not proof it planned to take it.</li>
         <li>Roles: the feed has no role field, so players are shown by name only.</li>
+        <li>Contests that ended without a take: windows exist only where an objective was taken.</li>
         <li>Spawn timers: objective spawn times are not used; windows start from the take.</li>
       </ul>
       <h2>Exclusions</h2>

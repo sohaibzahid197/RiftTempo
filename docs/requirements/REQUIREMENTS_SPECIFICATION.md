@@ -12,7 +12,9 @@
 | M-D | Pattern Discovery (per-objective profile, findings with labels, n, CI, min-sample rule) | P0 | Done |
 | M-E | Evidence Inspector (drawer listing every window behind a finding, linking to timeline) | P0 | Done |
 | M-F | Coaching Playbook (save finding/window, notes, analyst notes, checklist, Markdown export, print) | P0 | Done |
-| M-G | Draft context (picks, bans by/against) | P1 | Done (counts only) |
+| M-G | Draft context (picks, bans by/against) | P1 | Done (counts, record per pick, all games or 2026) |
+| — | League comparison, "Stands out", recent-games period | P1 | Done |
+| — | Dragon Soul and Baron-for-dragon trades | P1 | Done |
 | — | Phase tempo vs league | P1 | Done |
 | — | Method & limits page | P1 | Done |
 | — | Head-to-head filter (team vs one opponent) | P1 | Not started |

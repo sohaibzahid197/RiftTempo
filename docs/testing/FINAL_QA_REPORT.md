@@ -1,24 +1,18 @@
-# Final QA report — 5 Dec 2026
+# Final QA report — 28 Dec 2026
 
-## Results (all executed on this Mac)
 | Suite | Result |
 |---|---|
-| pytest (analytics) | 20/20 pass |
+| pytest (analytics) | 36/36 pass |
 | Data validation vs GRID meta | 6/6 checks pass on 441/441 games |
-| Vitest (unit + component) | 12/12 pass |
-| Playwright E2E | 3/3 pass |
-| Playwright perf budgets | pass (see PERFORMANCE_REPORT) |
-| `tsc -b` + `vite build` | pass |
-| `npm audit` | 0 vulnerabilities |
-| Clean-install (tracked files only, README steps, `npm ci`, data build, build, both test suites) | pass |
+| Vitest (unit + component) | 18/18 pass |
+| Playwright (workflow, errors, performance) | 5/5 pass in installed Chrome |
+| `tsc -b`, oxlint, `vite build` | pass, 0 warnings |
+| Finding consistency | every finding's evidence and marks equal its n and k |
 
-## Open issues
-1. **No JetBrains tool used yet** — eligibility blocker (see `docs/JETBRAINS_USAGE.md`).
-2. oxlint: 0 warnings (the earlier 5 were fixed on 5 Dec 2026; see docs/JETBRAINS_USAGE.md).
-3. Minimap labels overlap when players stack; hover titles give names.
-4. Only Chromium tested; responsive layout checked by eye at 800 px only.
-5. Data limited to NA leagues locally (disk space); the code supports others.
-6. Sidebar background ends at viewport height in full-page screenshots (cosmetic).
+## Independent review
+Ten separate AI review passes (Claude Code) covered statistics, raw data, tests, exploratory use, design, fresh install, rules, documentation, code and judging. They found real defects, all fixed the same day: missing Atakhan takes, wrong evidence marks, a player rate divided by games not played, a broken README data command, lost notes with two tabs, and blank pages after damaged storage or malformed links.
 
-## Not done (needs Sohaib)
-Demo video recording/upload, GitHub publish, Devpost submission, JetBrains usage.
+## Known limits
+1. Only Chrome is tested. Phone layout was checked at 390 px for overflow only.
+2. Minimap names can overlap when players stack; hover titles and the list beside it give the names.
+3. Local data covers the LCS and LTA events only; the code supports other leagues.

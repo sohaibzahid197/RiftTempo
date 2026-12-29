@@ -19,13 +19,18 @@ export function PlaybookView({ opponent }: { opponent?: string }) {
   const { pb, update } = usePlaybook()
   const [item, setItem] = useState('')
   const [freeNote, setFreeNote] = useState('')
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<{ md: string; ok: boolean } | null>(null)
   if (idx.status === 'loading') return <Loading />
   if (idx.status === 'error') return <ErrorState message={idx.error} />
-  const teams = idx.data.teams
   const withEntries = new Set(pb.entries.map((e) => e.opponentId))
+  // Teams with too few games for their own page can still have saved windows.
+  const listed = new Set(idx.data.teams.map((t) => t.teamId))
+  const extra = new Map(pb.entries.filter((e) => !listed.has(e.opponentId)).map((e) => [e.opponentId, e.opponentName]))
+  for (const [id, items] of Object.entries(pb.checklist)) if (items.length && !listed.has(id) && !extra.has(id)) extra.set(id, 'Unlisted team')
+  const teams = [...idx.data.teams, ...[...extra].map(([teamId, name]) => ({ teamId, name }))]
   const opp = opponent ?? teams.find((t) => withEntries.has(t.teamId))?.teamId ?? teams[0]?.teamId
-  const oppName = teams.find((t) => t.teamId === opp)?.name ?? 'Unknown team'
+  const oppName = teams.find((t) => t.teamId === opp)?.name
+  if (!oppName) return <ErrorState message="That team is not in this dataset." hint={<a href={href({ name: 'playbook' })}>Open the playbook</a>} />
   const entries = pb.entries.filter((e) => e.opponentId === opp)
   const list = pb.checklist[opp] ?? []
   const md = toMarkdown(pb, opp, oppName)
@@ -61,8 +66,15 @@ export function PlaybookView({ opponent }: { opponent?: string }) {
           </div>
         </div>
         <div className="row gap">
-          <button className="btn btn-ghost" onClick={() => navigator.clipboard?.writeText(md).then(() => setCopied(true))}>
-            {copied ? 'Copied ✓' : 'Copy Markdown'}
+          <button className="btn btn-ghost" onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(md)
+                setCopied({ md, ok: true })
+              } catch {
+                setCopied({ md, ok: false })
+              }
+            }}>
+            {copied?.md !== md ? 'Copy Markdown' : copied.ok ? 'Copied ✓' : 'Copy blocked: use Export'}
           </button>
           <button className="btn" onClick={download} data-testid="export">
             Export report (.md)

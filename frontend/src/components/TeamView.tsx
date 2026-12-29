@@ -5,7 +5,7 @@ import { addEntry } from '../lib/playbook'
 import { usePlaybook } from '../lib/usePlaybook'
 import { href } from '../lib/router'
 import { useAsync } from '../lib/useAsync'
-import type { Finding, FindingKind, IndexData, TeamData } from '../types'
+import type { Finding, FindingKind, PeriodContext, PeriodKey, TeamData, TeamReport } from '../types'
 import { EvidenceDrawer } from './EvidenceDrawer'
 import { Empty, ErrorState, KindBadge, Loading, RateBar, ReliabilityChip } from './ui'
 
@@ -17,12 +17,17 @@ const TABS = [
   ['matches', 'Matches'],
 ] as const
 
-export function TeamView({ teamId, tab }: { teamId: string; tab: string }) {
+export function TeamView({ teamId, tab: requested }: { teamId: string; tab: string }) {
+  const tab = TABS.some(([id]) => id === requested) ? requested : 'findings'
+  const [period, setPeriod] = useState<PeriodKey>('recent') // coaches prepare on current games
   const state = useAsync(() => Promise.all([loadTeam(teamId), loadIndex()]), [teamId])
   if (state.status === 'loading') return <Loading label="Loading team" />
   if (state.status === 'error') return <ErrorState message={state.error} hint="Pick another team from the list." />
   const [team, index] = state.data
   const last = team.matches[0]
+  const key = tab !== 'matches' && team.periods[period] ? period : 'all' // Matches lists every game
+  const report = team.periods[key] ?? team.periods.all
+  const ctx = index.periods[key]
   return (
     <div className="page">
       <header className="page-head">
@@ -31,16 +36,16 @@ export function TeamView({ teamId, tab }: { teamId: string; tab: string }) {
           <h1>{team.name}</h1>
           <div className="meta-row">
             <span>
-              <b className="num">{team.games}</b> games
+              <b className="num">{report.games}</b> games
             </span>
             <span>
               <b className="num">
-                {team.wins}–{team.games - team.wins}
+                {report.wins}–{report.games - report.wins}
               </b>{' '}
               record
             </span>
             <span>
-              <b className="num">{Object.values(team.profile).reduce((a, p) => a + p.windows.length, 0)}</b> objective windows
+              <b className="num">{Object.values(report.profile).reduce((a, p) => a + p.windows.length, 0)}</b> objective windows
             </span>
             {last && <span className="muted">Latest game {shortDate(last.date)}</span>}
           </div>
@@ -56,25 +61,38 @@ export function TeamView({ teamId, tab }: { teamId: string; tab: string }) {
           </a>
         ))}
       </nav>
-      {tab === 'findings' && <Findings team={team} />}
-      {tab === 'objectives' && <Objectives team={team} index={index} />}
-      {tab === 'tempo' && <Tempo team={team} index={index} />}
-      {tab === 'draft' && <Draft team={team} />}
+      {tab !== 'matches' && team.periods.recent && (
+        <div className="seg" role="group" aria-label="Games included">
+          {(['all', 'recent'] as const).map((p) => (
+            <button key={p} aria-pressed={key === p} className={`seg-btn ${key === p ? 'on' : ''}`} onClick={() => setPeriod(p)}>
+              {index.periods[p].label} ({team.periods[p]?.games})
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === 'findings' && <Findings key={key} team={team} report={report} ctx={ctx} />}
+      {tab === 'objectives' && <Objectives team={team} report={report} ctx={ctx} />}
+      {tab === 'tempo' && <Tempo team={team} report={report} ctx={ctx} />}
+      {tab === 'draft' && <Draft report={report} />}
       {tab === 'matches' && <Matches team={team} />}
     </div>
   )
 }
 
-function Findings({ team }: { team: TeamData }) {
+type TabProps = { team: TeamData; report: TeamReport; ctx: PeriodContext }
+
+function Findings({ team, report, ctx }: TabProps) {
   const [open, setOpen] = useState<Finding | null>(null)
   const [kind, setKind] = useState<FindingKind | 'all'>('all')
   const [family, setFamily] = useState<string>('all')
   const { pb, update } = usePlaybook()
   const saved = new Set(pb.entries.filter((e) => e.opponentId === team.teamId).map((e) => e.title))
-  const list = team.findings.filter((f) => (kind === 'all' || f.kind === kind) && (family === 'all' || f.family === family))
-  const families = FAMILY_ORDER.filter((f) => team.findings.some((x) => x.family === f))
+  // The same sentence can appear in both periods with different evidence, so the period is part of the saved title.
+  const savedTitle = (f: Finding) => `${f.title} (${ctx.label})`
+  const list = report.findings.filter((f) => (kind === 'all' || f.kind === kind) && (family === 'all' || f.family === family))
+  const families = FAMILY_ORDER.filter((f) => report.findings.some((x) => x.family === f))
 
-  if (!team.findings.length)
+  if (!report.findings.length)
     return <Empty title="No findings yet">This team has too few objective windows (fewer than 5 per type) for any finding.</Empty>
   return (
     <section>
@@ -100,7 +118,7 @@ function Findings({ team }: { team: TeamData }) {
           </select>
         </label>
         <span className="muted small">
-          {list.length} of {team.findings.length} findings · only generated with 5+ cases
+          {list.length} of {report.findings.length} findings · 5+ cases each · what stands out first
         </span>
       </div>
       {list.length === 0 && <Empty title="No findings match these filters" />}
@@ -112,10 +130,17 @@ function Findings({ team }: { team: TeamData }) {
                 <KindBadge kind={f.kind} />
                 {f.family && <span className="tag">{FAMILY_NAME[f.family]}</span>}
               </div>
-              <ReliabilityChip r={f.stat.reliability} />
+              <div className="row gap">
+                {f.standsOut && (
+                  <span className="tag tag-standout" title="The league value lies outside this team's 95% interval (25+ cases)">
+                    Stands out
+                  </span>
+                )}
+                <ReliabilityChip r={f.stat.reliability} />
+              </div>
             </div>
             <h3>{f.title}</h3>
-            <RateBar r={f.stat} compare={f.compare?.rate} />
+            <RateBar r={f.stat} compare={f.compare?.rate} league={f.league} />
             <p className="detail">{f.detail}</p>
             <div className="row gap">
               <button className="btn btn-small" onClick={() => setOpen(f)}>
@@ -123,7 +148,7 @@ function Findings({ team }: { team: TeamData }) {
               </button>
               <button
                 className="btn btn-small btn-ghost"
-                disabled={saved.has(f.title)}
+                disabled={saved.has(savedTitle(f))}
                 onClick={() =>
                   update((p) =>
                     addEntry(p, {
@@ -131,15 +156,15 @@ function Findings({ team }: { team: TeamData }) {
                       opponentName: team.name,
                       type: 'finding',
                       kind: f.kind,
-                      title: f.title,
-                      evidenceText: f.detail,
+                      title: savedTitle(f),
+                      evidenceText: `${report.games} games. ${f.detail}${f.league !== null ? ` League: ${pct(f.league)}.` : ''}`,
                       evidenceIds: f.evidence,
                       note: '',
                     }),
                   )
                 }
               >
-                {saved.has(f.title) ? 'Saved ✓' : 'Save to playbook'}
+                {saved.has(savedTitle(f)) ? 'Saved ✓' : 'Save to playbook'}
               </button>
             </div>
           </article>
@@ -150,12 +175,13 @@ function Findings({ team }: { team: TeamData }) {
   )
 }
 
-function Objectives({ team, index }: { team: TeamData; index: IndexData }) {
-  const fams = FAMILY_ORDER.filter((f) => team.profile[f])
+function Objectives({ team, report, ctx }: TabProps) {
+  const fams = FAMILY_ORDER.filter((f) => report.profile[f])
   return (
     <section>
       <p className="lede">
-        One row per objective type. “Edge” = more of {team.name}'s players alive within 2,500 units of the take location 30
+        One row per objective type. “Near t−30” = median players near, own v
+        opponent. “Edge” = more of {team.name}'s players alive within 2,500 units of the take location 30
         seconds before it. League range = spread of per-team secure rates across teams with 10+ windows.
       </p>
       <div className="table-wrap">
@@ -166,7 +192,7 @@ function Objectives({ team, index }: { team: TeamData; index: IndexData }) {
               <th className="r">Windows</th>
               <th style={{ width: '22%' }}>Secured</th>
               <th className="r">League range</th>
-              <th className="r">Median near t−30 (own v opp)</th>
+              <th className="r">Near t−30</th>
               <th className="r">Edge at t−30</th>
               <th className="r">Taken with edge</th>
               <th className="r">Taken without</th>
@@ -177,8 +203,8 @@ function Objectives({ team, index }: { team: TeamData; index: IndexData }) {
           </thead>
           <tbody>
             {fams.map((f) => {
-              const p = team.profile[f]
-              const lg = index.league[f]
+              const p = report.profile[f]
+              const lg = ctx.league[f]
               return (
                 <tr key={f}>
                   <td>
@@ -213,15 +239,18 @@ function Objectives({ team, index }: { team: TeamData; index: IndexData }) {
           </tbody>
         </table>
       </div>
-      <h2 className="section-title">Who is at the pit</h2>
+      <h2 className="section-title">Who sets up at the pit</h2>
       <p className="lede">
-        Share of {team.name}'s secured objectives where each player was alive within 2,500 units of the take location at
-        the moment of the take. Player names are GRID in-game names; roles are not in the data and are not inferred.
+        Share of {team.name}'s secured objectives, in games each player played, where they were already alive within 2,500
+        units of the take location 30 seconds before. Latest lineup first. Player names are GRID in-game names; roles are not in the data and are not inferred.
       </p>
       <div className="bars">
-        {team.involvement.slice(0, 8).map((p) => (
+        {report.involvement.slice(0, 8).map((p) => (
           <div className="bar-row" key={p.player}>
-            <span className="bar-label">{p.name}</span>
+            <span className="bar-label">
+              {p.name}
+              {!p.current && <span className="muted small"> not in latest game</span>}
+            </span>
             <RateBar r={p} />
           </div>
         ))}
@@ -230,7 +259,7 @@ function Objectives({ team, index }: { team: TeamData; index: IndexData }) {
   )
 }
 
-function Tempo({ team, index }: { team: TeamData; index: IndexData }) {
+function Tempo({ team, report, ctx }: TabProps) {
   const phases = [
     ['early', 'Early · 0:00–14:00'],
     ['mid', 'Mid · 14:00–25:00'],
@@ -251,10 +280,10 @@ function Tempo({ team, index }: { team: TeamData; index: IndexData }) {
         {phases.map(([ph, label]) => (
           <div className="card" key={ph}>
             <div className="eyebrow">{label}</div>
-            <div className="muted small">{team.tempo[ph].games} games reached this phase</div>
+            <div className="muted small">{report.tempo[ph].games} games reached this phase</div>
             {metrics.map(([m, ml]) => {
-              const v = team.tempo[ph][m]
-              const lg = index.leagueTempo[ph][m]
+              const v = report.tempo[ph][m]
+              const lg = ctx.leagueTempo[ph][m]
               const max = Math.max(v ?? 0, lg ?? 0, 0.01) * 1.15
               return (
                 <div className="tempo-metric" key={m}>
@@ -281,7 +310,7 @@ function Tempo({ team, index }: { team: TeamData; index: IndexData }) {
   )
 }
 
-function Draft({ team }: { team: TeamData }) {
+function Draft({ report }: { report: TeamReport }) {
   const cols = [
     ['picks', 'Most picked'],
     ['bans', 'Most banned by them'],
@@ -290,20 +319,21 @@ function Draft({ team }: { team: TeamData }) {
   return (
     <section>
       <p className="lede">
-        Draft context from GRID pick and ban events across {team.draft.games} games. Counts only; champion pools change by
-        patch, so check the dates in Matches.
+        Draft context from GRID pick and ban events across {report.draft.games} games. Champion pools change by patch, so
+        use the most recent games for draft preparation. W–L is the record when they picked that champion, not a reason they won.
       </p>
       <div className="tempo-grid">
         {cols.map(([k, label]) => (
           <div className="card" key={k}>
             <div className="eyebrow">{label}</div>
-            {team.draft[k].length === 0 && <div className="muted">No draft events recorded.</div>}
+            {report.draft[k].length === 0 && <div className="muted">No draft events recorded.</div>}
             <ol className="ranked">
-              {team.draft[k].map((c) => (
+              {report.draft[k].map((c) => (
                 <li key={c.champion}>
                   <span>{c.champion}</span>
                   <span className="num muted">
                     {c.count} <span className="small">/ {c.games}</span>
+                    {c.wins !== undefined && <span className="small"> · {c.wins}–{c.count - c.wins}</span>}
                   </span>
                 </li>
               ))}
@@ -350,7 +380,7 @@ function Matches({ team }: { team: TeamData }) {
                 </td>
                 <td>{m.opponentName}</td>
                 <td>
-                  <span className={`side side-${m.side}`}>{m.side}</span>
+                  <span className={`map-side map-side-${m.side}`}>{m.side}</span>
                 </td>
                 <td>{m.won ? <span className="win">Win</span> : <span className="loss">Loss</span>}</td>
                 <td className="r num">{clock(m.duration)}</td>

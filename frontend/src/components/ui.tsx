@@ -34,7 +34,7 @@ const KIND_TEXT: Record<FindingKind, string> = {
   association: 'Association',
 }
 const KIND_TIP: Record<FindingKind, string> = {
-  observed: 'A count of recorded GRID events and positions.',
+  observed: 'A count of recorded GRID events.',
   calculated: 'A metric from a documented formula over recorded events.',
   association: 'Two measures that move together. Not evidence of cause and effect.',
 }
@@ -61,7 +61,7 @@ export function ReliabilityChip({ r }: { r: Reliability }) {
 }
 
 /** Proportion with its 95% interval drawn as a band. */
-export function RateBar({ r, label, compare }: { r: Rate; label?: string; compare?: number | null }) {
+export function RateBar({ r, label, compare, league }: { r: Rate; label?: string; compare?: number | null; league?: number | null }) {
   const w = (r.rate ?? 0) * 100
   return (
     <div className="ratebar" aria-label={`${label ?? 'rate'} ${pct(r.rate)}, ${rateText(r)}, ${ciText(r)}`}>
@@ -79,6 +79,7 @@ export function RateBar({ r, label, compare }: { r: Rate; label?: string; compar
         <span className="muted">
           {rateText(r)} · {ciText(r)}
         </span>
+        {league != null && <span className="ratebar-league">League {pct(league)}</span>}
       </div>
     </div>
   )

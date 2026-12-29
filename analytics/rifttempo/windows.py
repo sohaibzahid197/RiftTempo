@@ -23,6 +23,7 @@ WINDOW_BEFORE = 90
 WINDOW_AFTER = 30
 GRUB_GAP = 60
 MAX_STALENESS = 10
+SOUL_DRAKES = 4  # a team's fourth elemental drake gives it Dragon Soul
 
 
 def snapshot_at(game: Game, t: int) -> Snapshot | None:
@@ -48,18 +49,20 @@ def near_count(snap: Snapshot, game: Game, team: str, loc: tuple[float, float], 
 
 
 def alive_count(snap: Snapshot, game: Game, team: str) -> int:
-    return sum(1 for pid, p in game.players.items() if p["team"] == team and pid not in snap.dead)
+    return sum(1 for pid, p in game.players.items() if p["team"] == team and pid in snap.pos and pid not in snap.dead)
 
 
 def group_objectives(game: Game) -> list[list[dict]]:
     """Group consecutive Void Grub takes into camps; every other take is its own group."""
     groups: list[list[dict]] = []
+    camp: list[dict] | None = None  # latest grub camp; other takes in between do not split it
     for ev in sorted((e for e in game.events if e["kind"] == "objective"), key=lambda e: e["t"]):
-        if (ev["family"] == "grubs" and groups and groups[-1][0]["family"] == "grubs"
-                and ev["t"] - groups[-1][-1]["t"] <= GRUB_GAP):
-            groups[-1].append(ev)
-        else:
-            groups.append([ev])
+        if ev["family"] == "grubs" and camp and ev["t"] - camp[-1]["t"] <= GRUB_GAP:
+            camp.append(ev)
+            continue
+        groups.append([ev])
+        if ev["family"] == "grubs":
+            camp = groups[-1]
     return groups
 
 
@@ -68,12 +71,17 @@ def build_windows(game: Game) -> list[dict]:
     team_ids = list(game.teams)
     if len(team_ids) != 2:
         return windows
+    drakes = dict.fromkeys(team_ids, 0)
     for idx, grp in enumerate(group_objectives(game)):
         first, last = grp[0], grp[-1]
         t0 = first["t"]
         loc = first.get("pos")
         takes = {tid: sum(1 for e in grp if e["team"] == tid) for tid in team_ids}
         secured_by = max(takes, key=takes.get) if takes[team_ids[0]] != takes[team_ids[1]] else None
+        soul = False
+        if first["family"] == "dragon" and secured_by:
+            drakes[secured_by] += 1
+            soul = drakes[secured_by] == SOUL_DRAKES
         state = {}
         for off in OFFSETS:
             snap = snapshot_at(game, t0 + off)
@@ -103,6 +111,7 @@ def build_windows(game: Game) -> list[dict]:
             "location": loc,
             "takes": takes,
             "securedBy": secured_by,
+            "soul": soul,
             "state": state,
             "kills": kills,
             "structures": structures,

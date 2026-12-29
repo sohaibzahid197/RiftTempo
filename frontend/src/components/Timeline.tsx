@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { clock } from '../lib/format'
+import { clock, windowLabel } from '../lib/format'
 import type { EventKind, GameData } from '../types'
 
 const W = 1000
@@ -48,11 +48,20 @@ export function Timeline({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, focus])
 
+  // Takes only seconds apart would sit on top of each other: stagger them vertically.
+  const lift: number[] = game.windows.map(() => 0)
+  for (let i = 1; i < game.windows.length; i++) {
+    if (x(game.windows[i].t) - x(game.windows[i - 1].t) < 14) {
+      if (lift[i - 1] === 0) lift[i - 1] = -8
+      lift[i] = -lift[i - 1]
+    }
+  }
+
   const ticks = []
   for (let t = 0; t <= dur; t += 300) ticks.push(t)
 
   return (
-    <svg className="timeline" viewBox={`0 0 ${W} ${height}`} role="img" aria-label="Macro decision timeline">
+    <svg className="timeline" viewBox={`0 0 ${W} ${height}`} role="group" aria-label="Macro decision timeline">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={x(t)} x2={x(t)} y1={top - 6} y2={height - 20} className="tl-grid" />
@@ -77,10 +86,10 @@ export function Timeline({
       </text>
       <line x1={PAD_L} x2={W - PAD_R} y1={gold.mid} y2={gold.mid} className="tl-zero" />
       <path d={gold.line} className="tl-gold" />
-      <text x={W - PAD_R} y={top + 8} className="tl-tick" textAnchor="end">
+      <text x={PAD_L - 4} y={top + 8} className="tl-tick" textAnchor="end">
         +{Math.round(gold.max / 1000)}k
       </text>
-      <text x={W - PAD_R} y={top + goldH} className="tl-tick" textAnchor="end">
+      <text x={PAD_L - 4} y={top + goldH} className="tl-tick" textAnchor="end">
         −{Math.round(gold.max / 1000)}k
       </text>
       {(
@@ -117,24 +126,28 @@ export function Timeline({
         Objectives
       </text>
       <line x1={PAD_L} x2={W - PAD_R} y1={y(rows.obj) + ROW / 2} y2={y(rows.obj) + ROW / 2} className="tl-lane" />
+      {cursor !== null && <line x1={x(cursor)} x2={x(cursor)} y1={top - 8} y2={height - 18} className="tl-cursor" />}
       {filter.objective &&
         game.windows.map((w, i) => (
-          <g key={w.id} className="tl-obj" onClick={() => onSelect(i)} role="button" tabIndex={0} aria-label={`${w.label} at ${clock(w.t)}`} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(i)}>
+          <g key={w.id} className="tl-obj" onClick={() => onSelect(i)} role="button" tabIndex={0} aria-label={`${windowLabel(w)} at ${clock(w.t)}, ${w.securedBy ? `taken by ${game.teams[w.securedBy].name}` : 'split'}`} onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return
+            e.preventDefault()
+            onSelect(i)
+          }}>
             <circle
               cx={x(w.t)}
-              cy={y(rows.obj) + ROW / 2}
+              cy={y(rows.obj) + ROW / 2 + lift[i]}
               r={selected === i ? 8 : 6}
               className={w.securedBy === focus ? 'tl-focus-fill' : w.securedBy ? 'tl-opp-fill' : 'tl-split-fill'}
             />
-            <text x={x(w.t)} y={y(rows.obj) + ROW / 2 + 3} textAnchor="middle" className="tl-obj-glyph">
+            <text x={x(w.t)} y={y(rows.obj) + ROW / 2 + 3 + lift[i]} textAnchor="middle" className="tl-obj-glyph">
               {glyph(w.family)}
             </text>
             <title>
-              {clock(w.t)} {w.label} — {w.securedBy ? game.teams[w.securedBy].name : 'split'}
+              {clock(w.t)} {windowLabel(w)} — {w.securedBy ? game.teams[w.securedBy].name : 'split'}
             </title>
           </g>
         ))}
-      {cursor !== null && <line x1={x(cursor)} x2={x(cursor)} y1={top - 8} y2={height - 18} className="tl-cursor" />}
     </svg>
   )
 }

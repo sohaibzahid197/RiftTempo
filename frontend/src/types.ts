@@ -41,6 +41,7 @@ export interface ObjectiveWindow {
   location: [number, number] | null
   takes: Record<string, number>
   securedBy: string | null
+  soul: boolean
   state: Record<string, OffsetState | null>
   kills: Record<string, number>
   structures: Record<string, number>
@@ -78,7 +79,10 @@ export interface Finding {
   stat: Rate
   compare?: Rate
   evidence: string[]
-  highlight?: string[]
+  highlight: string[]
+  highlightLabel: string
+  league: number | null
+  standsOut: boolean
 }
 
 export interface FamilyProfile {
@@ -113,19 +117,33 @@ export interface MatchSummary {
   windows: number
 }
 
-export interface DraftCount { champion: string; count: number; games: number }
+export interface DraftCount { champion: string; count: number; games: number; wins?: number }
+
+export type PeriodKey = 'all' | 'recent'
+
+/** One team's report for a set of games. */
+export interface TeamReport {
+  games: number
+  wins: number
+  profile: Record<string, FamilyProfile>
+  involvement: (Rate & { player: string; name: string; current: boolean })[]
+  tempo: Record<'early' | 'mid' | 'late', PhaseTempo>
+  draft: { games: number; picks: DraftCount[]; bans: DraftCount[]; bannedAgainst: DraftCount[]; reliability: Reliability }
+  findings: Finding[]
+}
 
 export interface TeamData {
   teamId: string
   name: string
-  games: number
-  wins: number
-  profile: Record<string, FamilyProfile>
-  involvement: (Rate & { player: string; name: string; windows: string[] })[]
-  tempo: Record<'early' | 'mid' | 'late', PhaseTempo>
-  draft: { games: number; picks: DraftCount[]; bans: DraftCount[]; bannedAgainst: DraftCount[]; reliability: Reliability }
-  findings: Finding[]
   matches: MatchSummary[]
+  periods: { all: TeamReport; recent?: TeamReport }
+}
+
+export interface PeriodContext {
+  label: string
+  games: number
+  league: Record<string, { windows: number; medianFirstTake: number | null; teamSecureRange?: [number, number]; teamsCompared?: number }>
+  leagueTempo: Record<'early' | 'mid' | 'late', { killsPerGame: number | null; structuresPerGame: number | null; objectivesPerGame: number | null }>
 }
 
 export interface IndexData {
@@ -136,8 +154,7 @@ export interface IndexData {
   gamesIncluded: number
   skipped: { series: string; game?: string; reason: string }[]
   windows: number
-  league: Record<string, { windows: number; medianFirstTake: number | null; secureWithEdge: Rate; contestedShare: Rate; teamSecureRange?: [number, number]; teamsCompared?: number }>
-  leagueTempo: Record<'early' | 'mid' | 'late', { killsPerGame: number | null; structuresPerGame: number | null; objectivesPerGame: number | null }>
+  periods: Record<PeriodKey, PeriodContext>
   teams: { teamId: string; name: string; games: number; wins: number; lastPlayed: string }[]
   buildSeconds: number
 }
