@@ -7,7 +7,7 @@ Target 2:50. Hard limit: under 2:55. Every number and click below was checked in
 ## Before recording
 1. Start the app from the `RiftTempo/frontend` folder: `npm run dev -- --port 5179 --strictPort`
 2. Open a Chrome **Incognito** window at `http://localhost:5179`. Make it full screen with Ctrl+Cmd+F.
-3. In PyCharm, run `analytics/tests/test_analytics.py` (40 should pass). In WebStorm, open `frontend/src/components/components.test.tsx`, run it (15 should pass) and leave the green results showing. Shot 8 says you did this, so do it first.
+3. In PyCharm, run `analytics/tests/test_analytics.py` (40 should pass). In WebStorm, open `frontend/src/components/components.test.tsx`, run it (15 should pass) and leave the green results showing. Shot 8 shows this result. Both passed on 29 Dec; run them again if you closed the windows.
 4. Turn on Do Not Disturb. Close mail, chat, other projects and anything private.
 5. Press Cmd+Shift+5 → **Record Entire Screen** → Options → choose your microphone → Record.
 6. Make a 10-second test first and check your voice is clear.
@@ -54,7 +54,7 @@ You can record each shot as its own clip and join them in iMovie. If you make a 
 ### 8. Built with JetBrains (2:25–2:50)
 **Do:** Switch to WebStorm with the green tests.
 
-**Say:** "Junie, JetBrains' coding agent, built the match brief and the Fearless view, with their tests. Its first brief printed empty bars, so we sent it back, and Junie fixed it. I ran the tests in PyCharm and WebStorm. You can try the live demo now. RiftTempo: see how your next opponent plays, with proof."
+**Say:** "Junie, JetBrains' coding agent, built the match brief and the Fearless view, with their tests. Its first brief printed empty bars, so we sent it back, and Junie fixed it. The tests also run in PyCharm and WebStorm. You can try the live demo now. RiftTempo: see how your next opponent plays, with proof."
 
 ## Before uploading
 - [ ] Under 2:55, voice clear, text readable

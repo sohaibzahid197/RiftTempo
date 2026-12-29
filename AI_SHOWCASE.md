@@ -50,5 +50,6 @@ The core analytics and first UI were written with Claude Code before the IDEs we
 5. **Junie built a feature.** On 29 Dec, Junie CLI added blue-side and red-side results to the Draft tab. Claude Code wrote the task (`docs/JUNIE_TASK.md`) and the guidelines (`.junie/AGENTS.md`) and started the run; Junie changed six files in one run of about two and a half minutes, including two new tests. The code was kept exactly as Junie wrote it. Claude Code then recounted the numbers separately for every team, period and side: 52 of 52 matched.
 
 6. **Two draft and briefing features, with review.** Later on 29 Dec we re-read the Category 2 page and saw that entries must support draft preparation, where RiftTempo was thin. Junie then built the Fearless Draft view and the match brief in five more runs, three of them fixes after review (see the table at the top).
+7. **The new tests in the JetBrains IDEs.** On 29 Dec the current suites ran green in both IDEs: 40 in PyCharm (`screenshots/14-pycharm-40-tests.png`) and 15 component tests in WebStorm (`screenshots/13-webstorm-15-tests.png`). Claude Code pressed Run at Sohaib's request.
 
 On 5 Dec, outside the IDE: the 5 lint warnings were fixed with Claude Code, and Playwright was found to be silently testing a different local app on port 5180, so it moved to its own port (5187) and stopped reusing existing servers.
