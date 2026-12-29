@@ -53,7 +53,7 @@ You can record each shot as its own clip and join them in iMovie. If you make a 
 **Say:** "The moment I saved is in the playbook, and I can export a report for the team."
 
 ### 8. Built with JetBrains (2:25–2:52)
-**Do:** Switch to WebStorm with the green tests. When you say "You can try the live demo now", switch to the Chrome window with the live demo. Stay on it for 3 seconds after your last word, with the address visible.
+**Do:** Show Junie's saved result for the match brief (2:25). Show the first printed brief with empty bars, labelled **Before** (2:31), then the fixed one, labelled **After** (2:34). Show the green tests in PyCharm, then WebStorm (2:38). When you say "You can try the live demo now", show the live demo with its address until the end.
 
 **Say:** "Junie, JetBrains' coding agent, built the match brief and the Fearless view. Its first brief printed empty bars, so we sent it back, and Junie fixed it. The tests also run in PyCharm and WebStorm. You can try the live demo now. RiftTempo: see how your next opponent plays, with proof."
 
