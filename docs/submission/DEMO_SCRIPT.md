@@ -20,42 +20,42 @@ You can record each shot as its own clip and join them in iMovie. If you make a 
 ### 1. The problem (0:00–0:20)
 **Do:** Stay on the first page. Move the mouse slowly over **441 games**.
 
-**Say:** "I'm Sohaib, and this is RiftTempo. Before a match, League coaches spend hours on video and spreadsheets to learn how the next opponent drafts and plays the map. RiftTempo does that counting for them, from GRID data: 441 pro games."
+**Say:** "Hi, I'm Sohaib. This is RiftTempo. Before a match, coaches watch hours of video. They want to know how the next team plays. RiftTempo does the counting. It uses GRID data from 441 pro games."
 
 ### 2. The brief (0:20–0:46)
 **Do:** Click **Cloud9 Kia**, then **Match brief**. Point at the green question while you read it, then at **62%** and **League 46%** on the first card.
 
-**Say:** "Let's scout Cloud9 the way an opponent would. This is the match brief, one page to print. It asks one question: Cloud9 take Rift Herald more than the league, so do we contest it, or trade? Cloud9 take 62 percent. The league figure is 46. These are fixed rules, not AI guesses."
+**Say:** "Let's study Cloud9. This is the match brief. It is one page. It asks one question. Do we fight for Rift Herald, or trade? Cloud9 take 62 percent. The league figure is 46. These are fixed rules, not AI guesses."
 
 ### 3. The pattern (0:46–1:08)
 **Do:** Stay on the brief. Point at **Baron-for-dragon trade check**, then at **7 of 37**. Scroll only if you cannot see the card.
 
-**Say:** "The brief also has a Baron trade to check. Five times in 2026, an opponent took Baron and Cloud9 took a dragon within a minute. Cloud9 lost all five games. Across all teams, only 7 of 37 such games were won. So it's a lead to review, not proof."
+**Say:** "Now, the Baron trade. Five times in 2026, the enemy took Baron. Cloud9 took a dragon at almost the same time. Cloud9 lost all five games. All teams won only 7 of 37 games like this. This is not proof, but we should check it."
 
 ### 4. The evidence (1:08–1:17)
 **Do:** In the same card, click **View evidence**. Point at the rows marked **●**. Click the first row, **vs LYON**.
 
-**Say:** "So let's review it. The marked rows are those five trades, and one click opens the exact moment."
+**Say:** "These are the five trades. One click opens the real moment."
 
 ### 5. The moment (1:17–1:49)
 **Do:** Click **t-60s**, **t-15s**, then **Take**. Pause on each and point at the map. At the end, click **Save to Cloud9 Kia playbook**.
 
-**Say:** "Sixty seconds before Baron, nobody is near the pit. At fifteen seconds, LYON have four players there and Cloud9 have none. At the take, it's five against zero. Four seconds earlier, Cloud9 took their fourth drake, Dragon Soul. They were two thousand gold ahead, and they still lost the game. So Cloud9's own coach can ask: was the Soul worth the Baron?"
+**Say:** "One minute before Baron, nobody is near. At 15 seconds, LYON have four players there. Cloud9 have none. At the take, it is five against zero. Just before that, Cloud9 took Dragon Soul. They were ahead in gold, but they lost the game. Was the Soul worth the Baron?"
 
 ### 6. The draft (1:49–2:16)
 **Do:** Click **Cloud9 Kia** on the left, then **Draft**. Point at **Ezreal** under Game 1, **Sejuani** under Games 3–5, then **Repeats and changes**. Scroll to **What is left**. Type **Ezreal**, press Enter, type **Corki**, press Enter. Point at **Tactical**.
 
-**Say:** "Next, the draft. In Fearless, a picked champion is gone for the whole series. In game one, Cloud9 pick Ezreal most. In games three to five, it's Sejuani. Karma is a common ban in every group. Now I mark Ezreal and Corki as used. Tactical has ten of twelve recorded champions left."
+**Say:** "Next, the draft. In Fearless, a picked champion is gone for the series. In game one, Cloud9 pick Ezreal most. In games three to five, it is Sejuani. Karma is often banned. I mark Ezreal and Corki as used. Tactical has ten of twelve champions left."
 
 ### 7. The report (2:16–2:25)
 **Do:** Click **Playbook** on the left. Click **Export report (.md)**.
 
-**Say:** "The moment I saved is in the playbook, and I can export a report for the team."
+**Say:** "My saved moment is in the playbook. I can export a report for the team."
 
 ### 8. Built with JetBrains (2:25–2:52)
 **Do:** Show Junie's saved result for the match brief (2:25). Show the first printed brief with empty bars, labelled **Before** (2:31), then the fixed one, labelled **After** (2:34). Show the green tests in PyCharm, then WebStorm (2:38). When you say "You can try the live demo now", show the live demo with its address until the end.
 
-**Say:** "Junie, JetBrains' coding agent, built the match brief and the Fearless view. Its first brief printed empty bars, so we sent it back, and Junie fixed it. The tests also run in PyCharm and WebStorm. You can try the live demo now. RiftTempo: see how your next opponent plays, with proof."
+**Say:** "Junie, from JetBrains, built the brief and the Fearless view. The first printed bars were empty. We sent it back. Junie fixed it. The tests pass in PyCharm and WebStorm. You can try the live demo now. RiftTempo. Know your next opponent, with proof."
 
 ## Before uploading
 - [ ] Under 2:55, voice clear, text readable
