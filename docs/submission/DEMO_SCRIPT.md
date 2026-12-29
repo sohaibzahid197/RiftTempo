@@ -1,13 +1,13 @@
 # Demo video: recording guide
 
-Target 2:50. Hard limit: under 3:00. Every number and click below was checked in the running app on 28 Dec 2026.
+Target 2:52. Hard limit: under 3:00. Every number and click below was checked in the running app on 29 Dec 2026.
 
 **The story:** In five 2026 games, Cloud9 Kia took a dragon within a minute of an enemy Baron, and lost all five. RiftTempo finds those games, shows the evidence and turns them into a review plan. Do not say the trade *causes* losses: teams usually lose after giving up a Baron anyway.
 
 ## Before recording
 1. Start the app from the `RiftTempo/frontend` folder: `npm run dev -- --port 5179 --strictPort`
 2. Open a Chrome **Incognito** window at `http://localhost:5179`. Make it full screen with Ctrl+Cmd+F.
-3. In PyCharm, run `analytics/tests/test_analytics.py` (36 should pass). In WebStorm, open `frontend/src/components/components.test.tsx`, run it (8 should pass) and leave the green results showing.
+3. In PyCharm, run `analytics/tests/test_analytics.py` (37 should pass). In WebStorm, open `frontend/src/components/components.test.tsx`, run it (9 should pass) and leave the green results showing.
 4. Turn on Do Not Disturb. Close mail, chat and anything private.
 5. Copy this note, ready to paste: `When Cloud9 go for dragon, check Baron. Review these five games.`
 6. Press Cmd+Shift+5 → **Record Entire Screen** → Options → choose your microphone → Record.
@@ -52,10 +52,10 @@ You can record each shot as its own clip and join them in iMovie. If you make a 
 
 **Say:** "I add a note, save it to the playbook, and export a report for the team. It all stays in this browser. Nothing is uploaded."
 
-### 8. Limits and JetBrains (2:29–2:50)
-**Do:** Click **Method & limits** and scroll to **What the data cannot tell you**. Then switch to WebStorm with the green tests.
+### 8. Built with JetBrains (2:29–2:52)
+**Do:** Click **Cloud9 Kia**, then **Draft**, and point at **Blue side** and **Red side**. Then switch to WebStorm with the green tests.
 
-**Say:** "RiftTempo also says what the data can't show, like vision and intent. I tested it in WebStorm and PyCharm, and WebStorm found test files that were never being type-checked. RiftTempo: see how your next opponent plays, with proof."
+**Say:** "Junie, JetBrains' coding agent, built this view: Cloud9 won 76 percent on blue side, and 50 on red. I ran the tests in PyCharm and WebStorm, and WebStorm found test files that were never type-checked. RiftTempo: see how your next opponent plays, with proof."
 
 ## Before uploading
 - [ ] Under 3:00, voice clear, text readable

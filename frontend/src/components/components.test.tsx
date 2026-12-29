@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PlaybookProvider } from '../lib/PlaybookContext'
 import type { Finding, GameData, IndexData, ObjectiveWindow, TeamData, TeamReport } from '../types'
@@ -29,10 +29,16 @@ const report: TeamReport = {
   profile: {},
   involvement: [],
   tempo: { early: { games: 12, killsPerGame: 3, structuresPerGame: 0.1, objectivesPerGame: 2 }, mid: { games: 12, killsPerGame: 5, structuresPerGame: 3, objectivesPerGame: 2 }, late: { games: 6, killsPerGame: 6, structuresPerGame: 4, objectivesPerGame: 1 } },
-  draft: { games: 12, picks: [], bans: [], bannedAgainst: [], reliability: 'moderate' },
+  draft: { games: 12, picks: [], bans: [], bannedAgainst: [], reliability: 'moderate', bySide: {
+    blue: { record: rate(4, 6), league: rate(12, 20), picks: [{ champion: 'Ahri', count: 3, wins: 2 }] },
+    red: { record: rate(3, 6), league: rate(8, 20), picks: [{ champion: 'Lux', count: 2, wins: 1 }] },
+  } },
   findings: [finding, { ...finding, id: 'T:baron:secure', kind: 'observed', family: 'baron', title: 'Secures 60% of Baron windows', standsOut: false }],
 }
-const recent: TeamReport = { ...report, games: 6, wins: 1, findings: [] }
+const recent: TeamReport = { ...report, games: 6, wins: 1, findings: [], draft: { ...report.draft, bySide: {
+  blue: { record: rate(1, 6), league: rate(3, 10), picks: [{ champion: 'Bard', count: 2, wins: 1 }] },
+  red: { record: rate(0, 0), league: rate(7, 10), picks: [] },
+} } }
 const team: TeamData = {
   teamId: 'T',
   name: 'Test Team',
@@ -119,6 +125,26 @@ describe('TeamView', () => {
     fireEvent.click(screen.getByRole('button', { name: '2026 only (6)' }))
     expect(screen.getByText('No findings yet')).toBeInTheDocument()
     expect(screen.getByText('1–5')).toBeInTheDocument()
+  })
+
+  it('shows side records and picks for the selected draft period', async () => {
+    mockFetch({ 'teams/T.json': team, 'index.json': index })
+    render(<PlaybookProvider><TeamView teamId="T" tab="draft" /></PlaybookProvider>)
+    expect(await screen.findByText('By map side')).toBeInTheDocument()
+    const blue = screen.getByText('Blue side').closest('.card') as HTMLElement
+    const red = screen.getByText('Red side').closest('.card') as HTMLElement
+    expect(within(blue).getByText(/1\/6 · 95% CI/)).toBeInTheDocument()
+    expect(within(blue).getByText('League 30%')).toBeInTheDocument()
+    expect(within(blue).getByText('Bard').closest('li')).toHaveTextContent('2 · 1–1')
+    expect(within(red).getByText('No games on this side.')).toBeInTheDocument()
+    expect(within(red).getByText('League 70%')).toBeInTheDocument()
+    expect(screen.getByText('Side, opponent and patch all affect these results, so this is a record, not a reason.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'All games (12)' }))
+    expect(within(blue).getByText(/4\/6 · 95% CI/)).toBeInTheDocument()
+    expect(within(blue).getByText('League 60%')).toBeInTheDocument()
+    expect(within(blue).getByText('Ahri').closest('li')).toHaveTextContent('3 · 2–1')
+    expect(within(red).getByText('Lux').closest('li')).toHaveTextContent('2 · 1–1')
+    expect(within(red).queryByText('No games on this side.')).toBeNull()
   })
 
   it('does not show a finding saved from one period as saved in the other', async () => {

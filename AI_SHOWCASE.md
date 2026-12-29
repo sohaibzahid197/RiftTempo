@@ -5,7 +5,8 @@
 ## Tools that actually contributed
 - **Claude Code** (Anthropic, Opus model, Claude desktop app): research, data inspection, analytics, UI, tests and docs, working directly in the project folder, with the developer reviewing and directing.
 - **WebStorm 2026.3** (frontend: tests, TypeScript inspections) and **PyCharm 2026.3** (Python analytics: pytest runner), licensed through the hackathon All Products Pack.
-- **JetBrains AI / Junie / Air:** licensed and installed, not used for any code in this repo.
+- **Junie CLI** (JetBrains): wrote the "By map side" section of the Draft tab: analytics, UI and tests.
+- **JetBrains Air:** installed, not used.
 
 No productivity percentages are claimed: none were measured.
 
@@ -31,5 +32,6 @@ The core analytics and first UI were written with Claude Code before the IDEs we
 2. **WebStorm test runner.** All 12 Vitest tests of that day ran green from the IDE: 9 in `lib.test.ts`, 3 in `components.test.tsx`. `screenshots/08-webstorm-vitest-run.jpg` shows the component run, with the six type errors before the fix.
 3. **PyCharm test runner.** With the project `.venv` (Python 3.14.7) as interpreter, all 20 analytics tests of that day passed in PyCharm's pytest runner (`screenshots/09-pycharm-pytest-run.png`).
 4. **Project settings committed.** `.idea/` from WebStorm/PyCharm is in the repo; personal `workspace.xml` is ignored.
+5. **Junie built a feature.** On 29 Dec, Junie CLI added blue-side and red-side results to the Draft tab. Claude Code wrote the task (`docs/JUNIE_TASK.md`) and the guidelines (`.junie/AGENTS.md`) and started the run; Junie changed six files in one run of about two and a half minutes, including two new tests. The code was kept exactly as Junie wrote it. Claude Code then recounted the numbers separately for every team, period and side: 52 of 52 matched.
 
 Same session, outside the IDE: the 5 lint warnings were fixed with Claude Code, and Playwright was found to be silently testing a different local app on port 5180, so it moved to its own port (5187) and stopped reusing existing servers.

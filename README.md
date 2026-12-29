@@ -13,7 +13,7 @@ Built for the Cloud9 × JetBrains *Sky's The Limit* Hackathon 2026, Category 2 (
 - **Macro Decision Timeline** — gold difference, both teams' kills and structures, objective markers and window bands; filters; swap perspective.
 - **Objective window inspector** — schematic minimap at −60/−30/−15/0 s, near/alive/gold table, events in the window, GRID sequence numbers and event ids.
 - **Coaching playbook** — save findings and windows, coaching notes, analyst notes, pre-match checklist, Markdown export, print to PDF. Stored only in your browser.
-- **Context** — phase tempo vs league average, draft picks (with record) and bans, Method & limits page.
+- **Context** — phase tempo vs league average, draft picks (with record), bans and results by map side, Method & limits page.
 
 | | |
 |---|---|
@@ -50,8 +50,8 @@ Production build, after `npm run data`: `npm run build && npm run preview` (http
 From the `RiftTempo/` folder:
 ```bash
 python3 -m venv .venv && .venv/bin/pip install pytest     # once, in RiftTempo/
-cd analytics && ../.venv/bin/pytest -q                    # 36 analytics tests
-cd ../frontend && npm test                                # 18 unit/component tests
+cd analytics && ../.venv/bin/pytest -q                    # 37 analytics tests
+cd ../frontend && npm test                                # 19 unit/component tests
 npx playwright install chromium && npm run test:e2e       # 5 end-to-end + performance tests
 python3 ../scripts/validate_data.py                       # checks vs GRID's official tables
 ```

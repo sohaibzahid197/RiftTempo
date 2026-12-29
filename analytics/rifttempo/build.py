@@ -74,7 +74,7 @@ def period_report(games: list[dict], team_names: dict[str, str]) -> tuple[dict, 
             "games": len(tg), "wins": sum(g["winner"] == tid for g in tg),
             "profile": {fam: {k: v for k, v in p.items() if k != "ids"} for fam, p in profiles[tid].items()},
             "involvement": [{k: v for k, v in r.items() if k not in ("hit", "sample")} for r in inv],
-            "tempo": tempos[tid], "draft": draft_summary(tg, tid),
+            "tempo": tempos[tid], "draft": draft_summary(tg, tid, games),
             "findings": findings(tid, name, profiles[tid], league, inv, cross),
         }
     return league, league_tempo, reports

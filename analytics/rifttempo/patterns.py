@@ -328,7 +328,7 @@ def league_baseline(all_windows: list[dict], profiles: dict[str, dict], winners:
     return out
 
 
-def draft_summary(games: list[dict], team: str) -> dict:
+def draft_summary(games: list[dict], team: str, all_games: list[dict]) -> dict:
     """Pick, ban and win counts. Each list row says how many games it is out of."""
     picks, wins, bans_by, bans_vs = Counter(), Counter(), Counter(), Counter()
     for g in games:
@@ -345,5 +345,22 @@ def draft_summary(games: list[dict], team: str) -> dict:
 
     def top(c: Counter) -> list[dict]:
         return [{"champion": k, "count": v, "games": n} for k, v in c.most_common(10)]
+
+    by_side = {}
+    for side in ("blue", "red"):
+        side_games = [g for g in games if g["teams"][team]["side"] == side]
+        league_teams = [(g, t) for g in all_games for t, info in g["teams"].items() if info["side"] == side]
+        side_picks, side_wins = Counter(), Counter()
+        for g in side_games:
+            for d in g["draft"]:
+                if d["team"] == team and d["action"] == "pick":
+                    side_picks[d["champion"]] += 1
+                    side_wins[d["champion"]] += g["winner"] == team
+        by_side[side] = {
+            "record": rate(sum(g["winner"] == team for g in side_games), len(side_games)),
+            "league": rate(sum(g["winner"] == t for g, t in league_teams), len(league_teams)),
+            "picks": [{"champion": c, "count": count, "wins": side_wins[c]}
+                      for c, count in sorted(side_picks.items(), key=lambda item: (-item[1], item[0]))[:5]],
+        }
     return {"games": n, "picks": [{**r, "wins": wins[r["champion"]]} for r in top(picks)],
-            "bans": top(bans_by), "bannedAgainst": top(bans_vs), "reliability": reliability(n)}
+            "bans": top(bans_by), "bannedAgainst": top(bans_vs), "reliability": reliability(n), "bySide": by_side}

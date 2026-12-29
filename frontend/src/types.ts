@@ -118,6 +118,7 @@ export interface MatchSummary {
 }
 
 export interface DraftCount { champion: string; count: number; games: number; wins?: number }
+export interface DraftSide { record: Rate; league: Rate; picks: { champion: string; count: number; wins: number }[] }
 
 export type PeriodKey = 'all' | 'recent'
 
@@ -128,7 +129,7 @@ export interface TeamReport {
   profile: Record<string, FamilyProfile>
   involvement: (Rate & { player: string; name: string; current: boolean })[]
   tempo: Record<'early' | 'mid' | 'late', PhaseTempo>
-  draft: { games: number; picks: DraftCount[]; bans: DraftCount[]; bannedAgainst: DraftCount[]; reliability: Reliability }
+  draft: { games: number; picks: DraftCount[]; bans: DraftCount[]; bannedAgainst: DraftCount[]; reliability: Reliability; bySide: Record<'blue' | 'red', DraftSide> }
   findings: Finding[]
 }
 

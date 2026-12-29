@@ -274,13 +274,40 @@ def test_phase_tempo_and_draft():
     games = [{"duration": 1000, "events": [{"t": 100, "kind": "kill", "team": A},
                                            {"t": 900, "kind": "tower", "team": A},
                                            {"t": 950, "kind": "kill", "team": B}],
+              "teams": {A: {"side": "blue"}, B: {"side": "red"}},
               "draft": [{"team": A, "action": "pick", "champion": "X"},
                         {"team": B, "action": "ban", "champion": "Y"}], "winner": A}]
     t = phase_tempo(games, A)
     assert t["early"]["killsPerGame"] == 1 and t["mid"]["structuresPerGame"] == 1
     assert t["late"]["games"] == 0 and t["late"]["killsPerGame"] is None
-    d = draft_summary(games, A)
+    d = draft_summary(games, A, games)
     assert d["picks"][0] == {"champion": "X", "count": 1, "games": 1, "wins": 1} and d["bannedAgainst"][0]["champion"] == "Y"
+
+
+def test_draft_summary_by_side():
+    def game(blue, red, winner, champions):
+        return {"teams": {blue: {"side": "blue"}, red: {"side": "red"}}, "winner": winner,
+                "draft": [{"team": A, "action": "pick", "champion": c} for c in champions]}
+
+    games = [game(A, B, A, ["Zed", "Ahri", "Bard", "Caitlyn", "Diana"]),
+             game(A, B, B, ["Zed", "Ahri", "Ezreal"]), game(B, A, A, ["Lux"])]
+    games[1]["draft"] += [{"team": A, "action": "ban", "champion": "Banned"},
+                          {"team": B, "action": "pick", "champion": "Opponent"}]
+    league_games = games + [game("C", "D", "D", [])]
+    sides = draft_summary(games, A, league_games)["bySide"]
+    assert sides["blue"]["record"] == rate(1, 2)
+    assert sides["red"]["record"] == rate(1, 1)
+    assert sides["blue"]["league"] == rate(1, 4)
+    assert sides["red"]["league"] == rate(3, 4)
+    assert sides["blue"]["picks"] == [
+        {"champion": "Ahri", "count": 2, "wins": 1}, {"champion": "Zed", "count": 2, "wins": 1},
+        {"champion": "Bard", "count": 1, "wins": 1}, {"champion": "Caitlyn", "count": 1, "wins": 1},
+        {"champion": "Diana", "count": 1, "wins": 1},
+    ]
+    assert sides["red"]["picks"] == [{"champion": "Lux", "count": 1, "wins": 1}]
+    empty = draft_summary(games[:2], A, league_games)["bySide"]["red"]
+    assert empty == {"record": rate(0, 0), "league": rate(3, 4), "picks": []}
+    assert draft_summary([], A, [])["bySide"]["blue"]["league"] == rate(0, 0)
 
 
 # --- feed parsing on a synthetic GRID-format feed --------------------------------

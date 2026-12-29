@@ -322,6 +322,28 @@ function Draft({ report }: { report: TeamReport }) {
         Draft context from GRID pick and ban events across {report.draft.games} games. Champion pools change by patch, so
         use the most recent games for draft preparation. W–L is the record when they picked that champion, not a reason they won.
       </p>
+      <h2>By map side</h2>
+      <div className="tempo-grid">
+        {(['blue', 'red'] as const).map((side) => {
+          const data = report.draft.bySide[side]
+          return (
+            <div className="card" key={side}>
+              <div className="eyebrow">{side === 'blue' ? 'Blue side' : 'Red side'}</div>
+              <RateBar r={data.record} league={data.league.rate} />
+              {data.record.n === 0 && <div className="muted">No games on this side.</div>}
+              <ol className="ranked">
+                {data.picks.map((c) => (
+                  <li key={c.champion}>
+                    <span>{c.champion}</span>
+                    <span className="num muted">{c.count} <span className="small">· {c.wins}–{c.count - c.wins}</span></span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )
+        })}
+      </div>
+      <p className="muted small">Side, opponent and patch all affect these results, so this is a record, not a reason.</p>
       <div className="tempo-grid">
         {cols.map(([k, label]) => (
           <div className="card" key={k}>
