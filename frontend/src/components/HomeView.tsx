@@ -60,7 +60,7 @@ export function HomeView() {
         ))}
       </div>
       <p className="muted small foot">
-        Data: {d.events.join(', ')} · {d.seriesProcessed} series · built {shortDate(d.generatedAt)}{d.demo ? '' : ` in ${d.buildSeconds}s on this machine`}. Match data provided by GRID; not endorsed by Riot Games.
+        Data: {d.events.join(', ')} · {d.seriesProcessed} series · built {shortDate(d.generatedAt)}{d.demo ? '' : ` in ${d.buildSeconds}s on this machine`}. Match data provided by GRID. RiftTempo isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
       </p>
     </div>
   )
