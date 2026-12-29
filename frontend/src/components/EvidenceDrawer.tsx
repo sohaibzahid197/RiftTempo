@@ -24,7 +24,7 @@ export function EvidenceDrawer({ finding, teamId, onClose }: { finding: Finding;
   }, [])
   const trapTab = (e: React.KeyboardEvent) => {
     if (e.key !== 'Tab' || !panel.current) return
-    const items = panel.current.querySelectorAll<HTMLElement>('a[href], button')
+    const items = panel.current.querySelectorAll<HTMLElement>('a[href], button, [tabindex="0"]')
     const edge = e.shiftKey ? items[0] : items[items.length - 1]
     if (document.activeElement !== edge && document.activeElement !== panel.current) return
     e.preventDefault()
@@ -65,7 +65,7 @@ export function EvidenceDrawer({ finding, teamId, onClose }: { finding: Finding;
         <div className="drawer-body">
           <div className="row gap">
             <KindBadge kind={finding.kind} />
-            <span className="muted small">{finding.evidence.length} objective windows</span>
+            <span className="muted small">{finding.evidenceTotal ? `${finding.evidence.length} of ${finding.evidenceTotal} objective windows, included as short excerpts in this demo` : `${finding.evidence.length} objective windows`}</span>
           </div>
           <p className="detail">{finding.detail}</p>
           <div className="formula">
@@ -77,53 +77,55 @@ export function EvidenceDrawer({ finding, teamId, onClose }: { finding: Finding;
           {state.status === 'loading' && <Loading label="Loading match evidence" />}
           {state.status === 'error' && <ErrorState message={state.error} />}
           {state.status === 'ready' && (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th />
-                  <th>Match</th>
-                  <th>Objective</th>
-                  <th className="r">Time</th>
-                  <th className="r">Near t−30</th>
-                  <th>Taken by</th>
-                  <th>GRID refs</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ w, g }) => {
-                  const opp = Object.keys(g.teams).find((t) => t !== teamId)!
-                  const s = w.state['-30']
-                  return (
-                    <tr key={w.id}>
-                      <td>{highlight.has(w.id) ? <span className="dot-hl" title={`These rows ${finding.highlightLabel}`}>●</span> : null}</td>
-                      <td>
-                        <a href={href({ name: 'game', gameId: g.gameId, focus: teamId, window: Number(w.id.split(':').pop()) })}>
-                          vs {g.teams[opp].name}
-                        </a>
-                        <div className="muted small">
-                          {shortDate(g.date)} · G{g.number}
-                        </div>
-                      </td>
-                      <td>{windowLabel(w)}</td>
-                      <td className="r num">{clock(w.t)}</td>
-                      <td className="r num">{s ? `${s.teams[teamId].near} v ${s.teams[opp].near}` : <span className="muted">n/a</span>}</td>
-                      <td>
-                        {w.securedBy === teamId ? (
-                          <span className="tag tag-focus">{g.teams[teamId].name}</span>
-                        ) : w.securedBy ? (
-                          <span className="tag tag-opp">{g.teams[w.securedBy].name}</span>
-                        ) : (
-                          <span className="tag">Split</span>
-                        )}
-                      </td>
-                      <td className="mono small muted">
-                        {w.evidence.map((r) => `#${r.seq}`).join(' ')}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <div className="table-wrap" role="region" aria-label="Evidence table" tabIndex={0}>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th />
+                    <th>Match</th>
+                    <th>Objective</th>
+                    <th className="r">Time</th>
+                    <th className="r">Near t−30</th>
+                    <th>Taken by</th>
+                    <th>GRID refs</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(({ w, g }) => {
+                    const opp = Object.keys(g.teams).find((t) => t !== teamId)!
+                    const s = w.state['-30']
+                    return (
+                      <tr key={w.id}>
+                        <td>{highlight.has(w.id) ? <span className="dot-hl" title={`These rows ${finding.highlightLabel}`}>●</span> : null}</td>
+                        <td>
+                          <a href={href({ name: 'game', gameId: g.gameId, focus: teamId, window: Number(w.id.split(':').pop()) })}>
+                            vs {g.teams[opp].name}
+                          </a>
+                          <div className="muted small">
+                            {shortDate(g.date)} · G{g.number}
+                          </div>
+                        </td>
+                        <td>{windowLabel(w)}</td>
+                        <td className="r num">{clock(w.t)}</td>
+                        <td className="r num">{s ? `${s.teams[teamId].near} v ${s.teams[opp].near}` : <span className="muted">n/a</span>}</td>
+                        <td>
+                          {w.securedBy === teamId ? (
+                            <span className="tag tag-focus">{g.teams[teamId].name}</span>
+                          ) : w.securedBy ? (
+                            <span className="tag tag-opp">{g.teams[w.securedBy].name}</span>
+                          ) : (
+                            <span className="tag">Split</span>
+                          )}
+                        </td>
+                        <td className="mono small muted">
+                          {w.evidence.map((r) => `#${r.seq}`).join(' ')}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </aside>

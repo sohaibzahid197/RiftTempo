@@ -328,6 +328,46 @@ def league_baseline(all_windows: list[dict], profiles: dict[str, dict], winners:
     return out
 
 
+def fearless_summary(games: list[dict], team: str) -> dict:
+    """Draft counts by series game and champion pools for the latest lineup."""
+    def ranked(counts: Counter) -> list[tuple[str, int]]:
+        return sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+
+    by_game = []
+    for number, key, label in ((1, "g1", "Game 1"), (2, "g2", "Game 2"), (3, "g3", "Games 3–5")):
+        group = [g for g in games if g["number"] == number or (number == 3 and g["number"] >= 3)]
+        picks, wins, bans = Counter(), Counter(), Counter()
+        for g in group:
+            for d in g["draft"]:
+                if d["team"] != team:
+                    continue
+                if d["action"] == "pick":
+                    picks[d["champion"]] += 1
+                    wins[d["champion"]] += g["winner"] == team
+                elif d["action"] == "ban":
+                    bans[d["champion"]] += 1
+        by_game.append({"key": key, "label": label,
+                        "record": rate(sum(g["winner"] == team for g in group), len(group)),
+                        "picks": [{"champion": c, "count": count, "wins": wins[c]}
+                                  for c, count in ranked(picks)[:5]],
+                        "bans": [{"champion": c, "count": count} for c, count in ranked(bans)[:5]]})
+
+    players = []
+    lineup = ((pid, p) for pid, p in games[-1]["players"].items() if p["team"] == team) if games else []
+    for pid, player in sorted(lineup, key=lambda item: item[1]["slot"]):
+        played = [g for g in games if pid in g["players"] and g["players"][pid]["team"] == team]
+        counts, wins = Counter(), Counter()
+        for g in played:
+            champion = g["players"][pid]["champion"]
+            if champion is not None:
+                counts[champion] += 1
+                wins[champion] += g["winner"] == team
+        players.append({"player": pid, "name": player["name"], "games": len(played),
+                        "champions": [{"champion": c, "count": count, "wins": wins[c]}
+                                      for c, count in ranked(counts)]})
+    return {"byGame": by_game, "players": players}
+
+
 def draft_summary(games: list[dict], team: str, all_games: list[dict]) -> dict:
     """Pick, ban and win counts. Each list row says how many games it is out of."""
     picks, wins, bans_by, bans_vs = Counter(), Counter(), Counter(), Counter()
@@ -363,4 +403,5 @@ def draft_summary(games: list[dict], team: str, all_games: list[dict]) -> dict:
                       for c, count in sorted(side_picks.items(), key=lambda item: (-item[1], item[0]))[:5]],
         }
     return {"games": n, "picks": [{**r, "wins": wins[r["champion"]]} for r in top(picks)],
-            "bans": top(bans_by), "bannedAgainst": top(bans_vs), "reliability": reliability(n), "bySide": by_side}
+            "bans": top(bans_by), "bannedAgainst": top(bans_vs), "reliability": reliability(n), "bySide": by_side,
+            "fearless": fearless_summary(games, team)}

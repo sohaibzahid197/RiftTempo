@@ -4,10 +4,14 @@
 
 Built for the Cloud9 × JetBrains *Sky's The Limit* Hackathon 2026, Category 2 (LoL Macro Scouting & Draft Management).
 
+**[Open the live demo](https://sohaibzahid197.github.io/RiftTempo/)** (no sign-in). It holds team statistics and five short match excerpts; the full version below opens every window.
+
 ![Macro Decision Timeline](screenshots/05-macro-timeline.png)
 
 ## Features
 - **Team workspace** — record, coverage, match history for 15 teams from the LCS, LTA North and LTA Cross-Conference (441 games), for all games or 2026 only.
+- **Match brief** — one printable page: one question to decide, three points with league values, the Baron-for-dragon trade check and a draft point. Fixed rules, no AI text.
+- **Fearless Draft** — picks, bans and results for game 1, game 2 and games 3–5, plus a series planner: mark champions as gone and see what each player has left.
 - **Findings** — e.g. objective secure rates, numbers at the pit 30 s before, take rate with vs without a numbers edge (association, explicitly not causal), takes while gold-behind, who sets up at the pit, Baron-for-dragon trades, results after Dragon Soul. Most are compared with the league, and what stands out comes first. Generated only from 5+ cases.
 - **Evidence inspector** — every finding opens the list of windows behind it; each row opens the match.
 - **Macro Decision Timeline** — gold difference, both teams' kills and structures, objective markers and window bands; filters; swap perspective.
@@ -17,6 +21,7 @@ Built for the Cloud9 × JetBrains *Sky's The Limit* Hackathon 2026, Category 2 (
 
 | | |
 |---|---|
+| ![Match brief](screenshots/11-match-brief.png) | ![Fearless Draft](screenshots/12-fearless-draft.png) |
 | ![Findings](screenshots/02-findings.png) | ![Evidence](screenshots/03-evidence.png) |
 | ![Objective profile](screenshots/04-objective-profile.png) | ![Playbook](screenshots/06-playbook.png) |
 
@@ -50,11 +55,17 @@ Production build, after `npm run data`: `npm run build && npm run preview` (http
 From the `RiftTempo/` folder:
 ```bash
 python3 -m venv .venv && .venv/bin/pip install pytest     # once, in RiftTempo/
-cd analytics && ../.venv/bin/pytest -q                    # 37 analytics tests
-cd ../frontend && npm test                                # 19 unit/component tests
+cd analytics && ../.venv/bin/pytest -q                    # 43 analytics tests
+cd ../frontend && npm test                                # 41 unit/component tests
 npx playwright install chromium && npm run test:e2e       # 5 end-to-end + performance tests
 python3 ../scripts/validate_data.py                       # checks vs GRID's official tables
+npm run demo && npm run test:demo                         # builds, scans and tests the hosted demo (2 tests)
 ```
+
+To use your installed Chrome instead of Playwright's browser, put `PW_CHANNEL=chrome` before the Playwright commands.
+
+## Hosted demo
+`npm run demo` builds `frontend/demo-dist` from the local data. `scripts/build_demo.py` copies only named fields: league and team totals, draft counts, and five excerpts of 2–3 minutes around Cloud9 Kia's 2026 Baron-for-dragon trades. No raw GRID file and no full match is included. `scripts/check_demo.py` then blocks the build if it finds an unexpected file, a longer excerpt, an email address, a key or a computer path. The organisers [allow a public demo](https://cloud9.devpost.com/forum_topics/45930-hosting-a-public-demo-with-aggregate-stats-derived-from-grid-data-allowed).
 
 ## How it works
 Python (stdlib only) streams each `.jsonl.zst` feed, keeps the roster, a per-second snapshot of all ten positions, team net worth and who is dead, and normalised events carrying their GRID sequence number and event id. It builds objective windows, team profiles and findings, and writes static JSON. The React + TypeScript app reads that JSON; there is no server. Details: [Methodology](docs/architecture/METHODOLOGY.md), [Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md), [Data validation](docs/data/DATA_VALIDATION_REPORT.md).

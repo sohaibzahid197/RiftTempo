@@ -2,7 +2,7 @@
 
 | Risk | Likelihood | Impact | Mitigation | Owner |
 |---|---|---|---|---|
-| JetBrains usage judged too thin (pass/fail gate and first criterion) | Medium | High | WebStorm + PyCharm used and logged, `.idea` committed; one feature built with Junie | Sohaib |
+| JetBrains usage judged too thin (pass/fail gate and first criterion) | Medium | High | WebStorm + PyCharm used and logged, `.idea` committed; three features built with Junie | Sohaib |
 | GRID data accidentally committed | Low | Critical (licence breach) | `.gitignore`, pre-push `git ls-files` check, sibling folder | Both |
 | Mac disk full (12 GB free on 28 Dec) | Medium | High (builds/recording fail) | Free space before recording video; avoid full data clone | Sohaib |
 | Judges can't run it (data setup) | Medium | Medium | README sparse-clone recipe; video shows it working; screenshots | Claude |

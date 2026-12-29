@@ -30,8 +30,9 @@ export function Timeline({
   cursor: number | null
 }) {
   const opp = Object.keys(game.teams).find((t) => t !== focus)!
-  const dur = Math.max(game.duration, ...game.events.map((e) => e.t), 60)
-  const x = (t: number) => PAD_L + (Math.max(0, t) / dur) * (W - PAD_L - PAD_R)
+  const from = game.excerpt?.from ?? 0
+  const dur = game.excerpt?.to ?? Math.max(game.duration, ...game.events.map((e) => e.t), 60)
+  const x = (t: number) => PAD_L + ((Math.min(dur, Math.max(from, t)) - from) / (dur - from)) * (W - PAD_L - PAD_R)
   const rows = { gold: 0, focus: 1, opp: 2, obj: 3 }
   const top = 22
   const goldH = 56
@@ -39,7 +40,7 @@ export function Timeline({
   const height = y(4) + 26
 
   const gold = useMemo(() => {
-    const pts = game.frames.filter((_, i) => i % 3 === 0).map((f) => [f.t, (f.n[focus] ?? 0) - (f.n[opp] ?? 0)] as const)
+    const pts = game.frames.filter((_, i) => game.excerpt || i % 3 === 0).map((f) => [f.t, (f.n[focus] ?? 0) - (f.n[opp] ?? 0)] as const)
     const max = Math.max(2000, ...pts.map(([, d]) => Math.abs(d)))
     const mid = top + goldH / 2
     const gy = (d: number) => mid - (d / max) * (goldH / 2 - 2)
@@ -58,7 +59,8 @@ export function Timeline({
   }
 
   const ticks = []
-  for (let t = 0; t <= dur; t += 300) ticks.push(t)
+  const step = game.excerpt ? 30 : 300
+  for (let t = Math.ceil(from / step) * step; t <= dur; t += step) ticks.push(t)
 
   return (
     <svg className="timeline" viewBox={`0 0 ${W} ${height}`} role="group" aria-label="Macro decision timeline">

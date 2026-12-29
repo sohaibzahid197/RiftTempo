@@ -5,12 +5,15 @@ import { addEntry } from '../lib/playbook'
 import { usePlaybook } from '../lib/usePlaybook'
 import { href } from '../lib/router'
 import { useAsync } from '../lib/useAsync'
-import type { Finding, FindingKind, PeriodContext, PeriodKey, TeamData, TeamReport } from '../types'
+import type { FamilyProfile, Finding, FindingKind, PeriodContext, PeriodKey, TeamData, TeamReport } from '../types'
 import { EvidenceDrawer } from './EvidenceDrawer'
-import { Empty, ErrorState, KindBadge, Loading, RateBar, ReliabilityChip } from './ui'
+import { FearlessPlanner } from './FearlessPlanner'
+import { MatchBrief } from './MatchBrief'
+import { Empty, ErrorState, EvidenceButton, KindBadge, Loading, RateBar, ReliabilityChip } from './ui'
 
 const TABS = [
   ['findings', 'Findings'],
+  ['brief', 'Match brief'],
   ['objectives', 'Objective windows'],
   ['tempo', 'Phase tempo'],
   ['draft', 'Draft'],
@@ -18,18 +21,19 @@ const TABS = [
 ] as const
 
 export function TeamView({ teamId, tab: requested }: { teamId: string; tab: string }) {
-  const tab = TABS.some(([id]) => id === requested) ? requested : 'findings'
   const [period, setPeriod] = useState<PeriodKey>('recent') // coaches prepare on current games
   const state = useAsync(() => Promise.all([loadTeam(teamId), loadIndex()]), [teamId])
   if (state.status === 'loading') return <Loading label="Loading team" />
   if (state.status === 'error') return <ErrorState message={state.error} hint="Pick another team from the list." />
   const [team, index] = state.data
-  const last = team.matches[0]
+  const tabs = TABS.filter(([id]) => id !== 'matches' || !index.demo) // the hosted demo has no match list
+  const tab = tabs.some(([id]) => id === requested) ? requested : 'findings'
+  const lastPlayed = team.matches[0]?.date ?? index.teams.find((t) => t.teamId === teamId)?.lastPlayed
   const key = tab !== 'matches' && team.periods[period] ? period : 'all' // Matches lists every game
   const report = team.periods[key] ?? team.periods.all
   const ctx = index.periods[key]
   return (
-    <div className="page">
+    <div className={`page ${tab === 'brief' ? 'brief-page' : ''}`}>
       <header className="page-head">
         <div>
           <div className="eyebrow">Scouting target</div>
@@ -45,9 +49,9 @@ export function TeamView({ teamId, tab: requested }: { teamId: string; tab: stri
               record
             </span>
             <span>
-              <b className="num">{Object.values(report.profile).reduce((a, p) => a + p.windows.length, 0)}</b> objective windows
+              <b className="num">{Object.values(report.profile).reduce((a, p) => a + windowCount(p), 0)}</b> objective windows
             </span>
-            {last && <span className="muted">Latest game {shortDate(last.date)}</span>}
+            {lastPlayed && <span className="muted">Latest game {shortDate(lastPlayed)}</span>}
           </div>
         </div>
         <a className="btn" href={href({ name: 'playbook', opponent: teamId })}>
@@ -55,7 +59,7 @@ export function TeamView({ teamId, tab: requested }: { teamId: string; tab: stri
         </a>
       </header>
       <nav className="tabs" role="tablist">
-        {TABS.map(([id, label]) => (
+        {tabs.map(([id, label]) => (
           <a key={id} role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} href={href({ name: 'team', teamId, tab: id })}>
             {label}
           </a>
@@ -71,6 +75,7 @@ export function TeamView({ teamId, tab: requested }: { teamId: string; tab: stri
         </div>
       )}
       {tab === 'findings' && <Findings key={key} team={team} report={report} ctx={ctx} />}
+      {tab === 'brief' && <MatchBrief key={key} team={team} report={report} ctx={ctx} />}
       {tab === 'objectives' && <Objectives team={team} report={report} ctx={ctx} />}
       {tab === 'tempo' && <Tempo team={team} report={report} ctx={ctx} />}
       {tab === 'draft' && <Draft report={report} />}
@@ -78,6 +83,8 @@ export function TeamView({ teamId, tab: requested }: { teamId: string; tab: stri
     </div>
   )
 }
+
+const windowCount = (p: FamilyProfile) => p.windowTotal ?? p.windows.length
 
 type TabProps = { team: TeamData; report: TeamReport; ctx: PeriodContext }
 
@@ -143,9 +150,7 @@ function Findings({ team, report, ctx }: TabProps) {
             <RateBar r={f.stat} compare={f.compare?.rate} league={f.league} />
             <p className="detail">{f.detail}</p>
             <div className="row gap">
-              <button className="btn btn-small" onClick={() => setOpen(f)}>
-                View evidence ({f.evidence.length})
-              </button>
+              <EvidenceButton finding={f} showCount onOpen={() => setOpen(f)} />
               <button
                 className="btn btn-small btn-ghost"
                 disabled={saved.has(savedTitle(f))}
@@ -210,7 +215,7 @@ function Objectives({ team, report, ctx }: TabProps) {
                   <td>
                     <b>{FAMILY_NAME[f]}</b> <ReliabilityChip r={p.secured.reliability} />
                   </td>
-                  <td className="r num">{p.windows.length}</td>
+                  <td className="r num">{windowCount(p)}</td>
                   <td>
                     <RateBar r={p.secured} />
                   </td>
@@ -318,6 +323,7 @@ function Draft({ report }: { report: TeamReport }) {
   ] as const
   return (
     <section>
+      <FearlessPlanner summary={report.draft.fearless} />
       <p className="lede">
         Draft context from GRID pick and ban events across {report.draft.games} games. Champion pools change by patch, so
         use the most recent games for draft preparation. W–L is the record when they picked that champion, not a reason they won.

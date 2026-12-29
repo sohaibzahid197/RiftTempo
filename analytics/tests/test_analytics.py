@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from rifttempo import ingest
+from rifttempo import ingest, patterns
 from rifttempo.ingest import Game, Snapshot, classify_objective, parse_series
 from rifttempo.build import build
 from rifttempo.patterns import (cross_map, draft_summary, findings, league_baseline, objective_profile,
@@ -271,9 +271,9 @@ def test_player_involvement_ignores_games_not_played():
 
 
 def test_phase_tempo_and_draft():
-    games = [{"duration": 1000, "events": [{"t": 100, "kind": "kill", "team": A},
-                                           {"t": 900, "kind": "tower", "team": A},
-                                           {"t": 950, "kind": "kill", "team": B}],
+    games = [{"number": 1, "players": {}, "duration": 1000, "events": [{"t": 100, "kind": "kill", "team": A},
+                                                                       {"t": 900, "kind": "tower", "team": A},
+                                                                       {"t": 950, "kind": "kill", "team": B}],
               "teams": {A: {"side": "blue"}, B: {"side": "red"}},
               "draft": [{"team": A, "action": "pick", "champion": "X"},
                         {"team": B, "action": "ban", "champion": "Y"}], "winner": A}]
@@ -286,7 +286,7 @@ def test_phase_tempo_and_draft():
 
 def test_draft_summary_by_side():
     def game(blue, red, winner, champions):
-        return {"teams": {blue: {"side": "blue"}, red: {"side": "red"}}, "winner": winner,
+        return {"number": 1, "players": {}, "teams": {blue: {"side": "blue"}, red: {"side": "red"}}, "winner": winner,
                 "draft": [{"team": A, "action": "pick", "champion": c} for c in champions]}
 
     games = [game(A, B, A, ["Zed", "Ahri", "Bard", "Caitlyn", "Diana"]),
@@ -308,6 +308,93 @@ def test_draft_summary_by_side():
     empty = draft_summary(games[:2], A, league_games)["bySide"]["red"]
     assert empty == {"record": rate(0, 0), "league": rate(3, 4), "picks": []}
     assert draft_summary([], A, [])["bySide"]["blue"]["league"] == rate(0, 0)
+
+
+def test_fearless_summary_groups_drafts_and_current_players():
+    def player(name, team, champion, slot):
+        return {"name": name, "team": team, "champion": champion, "slot": slot}
+
+    def game(number, winner, players, picks, bans):
+        draft = ([{"team": A, "action": "pick", "champion": c} for c in picks]
+                 + [{"team": A, "action": "ban", "champion": c} for c in bans]
+                 + [{"team": B, "action": "pick", "champion": "Opponent Pick"},
+                    {"team": B, "action": "ban", "champion": "Opponent Ban"}])
+        return {"number": number, "winner": winner, "players": players, "draft": draft,
+                "teams": {A: {"side": "blue"}, B: {"side": "red"}}}
+
+    games = [
+        game(1, A, {"p0": player("Old name", A, "Zed", 2), "old": player("Former", A, "Bard", 0),
+                    "transfer": player("Transfer", B, "EnemyOnly", 0)},
+             ["Zed", "Ahri", "Bard", "Diana", "Ezreal"], ["Zyra", "Ashe", "Brand", "Corki", "Draven"]),
+        game(1, A, {"p0": player("Old name", A, "Ahri", 2), "transfer": player("Transfer", A, "Riven", 0)},
+             ["Zed", "Ahri", "Fizz", "Galio", "Riven"], ["Zyra", "Ashe", "Ekko", "Fiora", "Garen"]),
+        game(2, B, {"p0": player("Old name", A, "Zed", 2), "transfer": player("Transfer", A, None, 0),
+                    "other": player("Other", A, "Lulu", 1)}, ["Karma"], ["Leona"]),
+        game(3, A, {"p0": player("Old name", A, "Ahri", 2), "transfer": player("Transfer", B, "EnemyOnly", 0),
+                    "other": player("Other", A, "Sona", 1)}, ["Ahri", "Sona"], ["Nami", "Ornn"]),
+        game(5, B, {"p0": player("New name", A, None, 2), "transfer": player("Transfer", A, "Riven", 0),
+                    "other": player("Other", A, "Lulu", 1), "opponent": player("Opponent", B, "X", 0)},
+             ["Riven", "Sona"], ["Nami", "Poppy"]),
+    ]
+
+    summary = patterns.fearless_summary(games, A)
+    assert draft_summary(games, A, games)["fearless"] == summary
+    assert summary["byGame"] == [
+        {"key": "g1", "label": "Game 1", "record": rate(2, 2),
+         "picks": [{"champion": "Ahri", "count": 2, "wins": 2},
+                   {"champion": "Zed", "count": 2, "wins": 2},
+                   {"champion": "Bard", "count": 1, "wins": 1},
+                   {"champion": "Diana", "count": 1, "wins": 1},
+                   {"champion": "Ezreal", "count": 1, "wins": 1}],
+         "bans": [{"champion": "Ashe", "count": 2}, {"champion": "Zyra", "count": 2},
+                  {"champion": "Brand", "count": 1}, {"champion": "Corki", "count": 1},
+                  {"champion": "Draven", "count": 1}]},
+        {"key": "g2", "label": "Game 2", "record": rate(0, 1),
+         "picks": [{"champion": "Karma", "count": 1, "wins": 0}],
+         "bans": [{"champion": "Leona", "count": 1}]},
+        {"key": "g3", "label": "Games 3–5", "record": rate(1, 2),
+         "picks": [{"champion": "Sona", "count": 2, "wins": 1},
+                   {"champion": "Ahri", "count": 1, "wins": 1},
+                   {"champion": "Riven", "count": 1, "wins": 0}],
+         "bans": [{"champion": "Nami", "count": 2}, {"champion": "Ornn", "count": 1},
+                  {"champion": "Poppy", "count": 1}]},
+    ]
+    assert summary["players"] == [
+        {"player": "transfer", "name": "Transfer", "games": 3,
+         "champions": [{"champion": "Riven", "count": 2, "wins": 1}]},
+        {"player": "other", "name": "Other", "games": 3,
+         "champions": [{"champion": "Lulu", "count": 2, "wins": 0},
+                       {"champion": "Sona", "count": 1, "wins": 1}]},
+        {"player": "p0", "name": "New name", "games": 5,
+         "champions": [{"champion": "Ahri", "count": 2, "wins": 2},
+                       {"champion": "Zed", "count": 2, "wins": 1}]},
+    ]
+    assert patterns.fearless_summary(games[:2], A)["byGame"][1:] == [
+        {"key": key, "label": label, "record": rate(0, 0), "picks": [], "bans": []}
+        for key, label in (("g2", "Game 2"), ("g3", "Games 3–5"))]
+
+
+def test_fearless_summary_keeps_full_player_pool_and_all_games_from_three_onward():
+    games = [{"number": n, "winner": A, "draft": [],
+              "players": {"p": {"name": "Player", "team": A, "slot": 0, "champion": champion},
+                          "empty": {"name": "Empty", "team": A, "slot": 1, "champion": None}}}
+             for n, champion in enumerate(("Zed", "Ahri", "Bard", "Diana", "Ezreal", "Fizz"), 1)]
+    summary = patterns.fearless_summary(games, A)
+    assert summary["byGame"][2]["record"] == rate(4, 4)
+    assert summary["players"] == [
+        {"player": "p", "name": "Player", "games": 6,
+         "champions": [{"champion": c, "count": 1, "wins": 1}
+                       for c in ("Ahri", "Bard", "Diana", "Ezreal", "Fizz", "Zed")]},
+        {"player": "empty", "name": "Empty", "games": 6, "champions": []},
+    ]
+
+
+def test_fearless_summary_empty():
+    expected = {"byGame": [{"key": key, "label": label, "record": rate(0, 0), "picks": [], "bans": []}
+                           for key, label in (("g1", "Game 1"), ("g2", "Game 2"), ("g3", "Games 3–5"))],
+                "players": []}
+    assert patterns.fearless_summary([], A) == expected
+    assert draft_summary([], A, [])["fearless"] == expected
 
 
 # --- feed parsing on a synthetic GRID-format feed --------------------------------

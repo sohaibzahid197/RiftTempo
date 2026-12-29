@@ -10,6 +10,10 @@
 
 **Player setup.** Share of the team's secured objectives, in games that player played, where they were near at t−30. The take itself is not used, because the location is the last-hitting player's own position and would count that player by definition.
 
+**Fearless Draft.** Games are grouped by GRID's official game number: 1, 2, and 3 or later. Picks and bans are counts, with the record in games where the champion was picked. A player's pool is every champion they played for this team in the period, for the lineup of its latest game. "Left" means not marked as used in the planner; it does not say what a player can or will play.
+
+**Match brief.** Findings with a league value and 10+ cases, in stored order (what stands out first), one per objective type, up to three. The question is a fixed sentence chosen by the first finding. The draft point compares the most picked champion in game 1 and in games 3–5, when both groups have 5+ games.
+
 **Periods.** Every report is built twice: all games, and the latest calendar year only (the default, because rosters, patches and objectives change).
 
 **Statistics.** Rates carry a 95% Wilson interval. Reliability: <5 insufficient (no finding), 5–9 low, 10–24 moderate, ≥25 solid. League value = the same measure pooled over all teams in the period, this one included; for secure rates, the median and range of per-team rates among teams with ≥10 windows (a pooled rate would be 50% by construction). "Stands out" = the league value is outside the team's 95% interval with ≥25 cases. Teams have about 20 findings each, so some stand out by chance; it orders what to look at first and is not a significance test. Windows from the same game are not independent, which the interval does not model.

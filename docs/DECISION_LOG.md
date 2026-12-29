@@ -20,3 +20,6 @@
 | 28 Dec | Default to the latest year | Atakhan and old rosters do not matter for the next match |
 | 28 Dec | Player setup measured at t−30, only over games played | At the take, the last hitter is "near" by definition; absent players were diluted |
 | 28 Dec | Evidence list = exact sample, ● = exact count | The marks used to show the comparison group instead of the counted rows |
+| 29 Dec | Add a Fearless Draft view and a match brief | The Category 2 page says entries must show draft support; ours was thin |
+| 29 Dec | Host a demo with aggregates and five short excerpts | Organisers allow a public demo; full games stay local to respect the licence |
+| 29 Dec | Demo evidence only for the Baron trade finding | Five lost games would be a skewed sample for any other finding |

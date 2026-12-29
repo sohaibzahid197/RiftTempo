@@ -2,10 +2,12 @@
 
 | Suite | Result |
 |---|---|
-| pytest (analytics) | 37/37 pass |
+| pytest (analytics) | 43/43 pass |
 | Data validation vs GRID meta | 6/6 checks pass on 441/441 games |
-| Vitest (unit + component) | 19/19 pass |
+| Vitest (unit + component) | 41/41 pass |
 | Playwright (workflow, errors, performance) | 5/5 pass in installed Chrome |
+| Playwright, hosted demo (every team and tab, all five excerpts, desktop and phone) | 2/2 pass in installed Chrome |
+| `scripts/check_demo.py` (unexpected files, long excerpts, private text) | Pass |
 | `tsc -b`, oxlint, `vite build` | pass, 0 warnings |
 | Finding consistency | every finding's evidence and marks equal its n and k |
 

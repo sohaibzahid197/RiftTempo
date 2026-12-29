@@ -52,6 +52,8 @@ export interface ObjectiveWindow {
 export interface Frame { t: number; p: Record<string, [number, number]>; d: string[]; n: Record<string, number> }
 
 export interface GameData {
+  /** Hosted demo only: the part of the match that is included, in game seconds. */
+  excerpt?: { from: number; to: number }
   gameId: string
   seriesId: string
   number: number
@@ -79,6 +81,8 @@ export interface Finding {
   stat: Rate
   compare?: Rate
   evidence: string[]
+  /** Hosted demo only: how many windows the full version lists. */
+  evidenceTotal?: number
   highlight: string[]
   highlightLabel: string
   league: number | null
@@ -87,6 +91,8 @@ export interface Finding {
 
 export interface FamilyProfile {
   windows: string[]
+  /** Hosted demo only: the window ids are left out, so the count is stored. */
+  windowTotal?: number
   secured: Rate
   setupEdge: Rate
   secureWithEdge: Rate
@@ -118,7 +124,13 @@ export interface MatchSummary {
 }
 
 export interface DraftCount { champion: string; count: number; games: number; wins?: number }
-export interface DraftSide { record: Rate; league: Rate; picks: { champion: string; count: number; wins: number }[] }
+export interface ChampionCount { champion: string; count: number }
+export interface ChampionRecord extends ChampionCount { wins: number }
+export interface DraftSide { record: Rate; league: Rate; picks: ChampionRecord[] }
+export interface FearlessSummary {
+  byGame: { key: 'g1' | 'g2' | 'g3'; label: string; record: Rate; picks: ChampionRecord[]; bans: ChampionCount[] }[]
+  players: { player: string; name: string; games: number; champions: ChampionRecord[] }[]
+}
 
 export type PeriodKey = 'all' | 'recent'
 
@@ -129,7 +141,7 @@ export interface TeamReport {
   profile: Record<string, FamilyProfile>
   involvement: (Rate & { player: string; name: string; current: boolean })[]
   tempo: Record<'early' | 'mid' | 'late', PhaseTempo>
-  draft: { games: number; picks: DraftCount[]; bans: DraftCount[]; bannedAgainst: DraftCount[]; reliability: Reliability; bySide: Record<'blue' | 'red', DraftSide> }
+  draft: { games: number; picks: DraftCount[]; bans: DraftCount[]; bannedAgainst: DraftCount[]; reliability: Reliability; bySide: Record<'blue' | 'red', DraftSide>; fearless: FearlessSummary }
   findings: Finding[]
 }
 
@@ -140,14 +152,38 @@ export interface TeamData {
   periods: { all: TeamReport; recent?: TeamReport }
 }
 
+export interface LeagueCrossMap {
+  baronTrade: Rate
+  baronTradeGames: Rate
+  baronNoTradeGames: Rate
+  soulWins: Rate
+  medianFirstTake?: never
+  teamSecureRange?: never
+}
+
+export interface LeagueFamilyContext { windows: number; medianFirstTake: number | null; teamSecureRange?: [number, number]; teamsCompared?: number }
+
 export interface PeriodContext {
   label: string
   games: number
-  league: Record<string, { windows: number; medianFirstTake: number | null; teamSecureRange?: [number, number]; teamsCompared?: number }>
+  league: Record<string, LeagueFamilyContext | LeagueCrossMap> & { crossMap: LeagueCrossMap }
   leagueTempo: Record<'early' | 'mid' | 'late', { killsPerGame: number | null; structuresPerGame: number | null; objectivesPerGame: number | null }>
 }
 
+export interface BriefPoint { finding: Finding; standsOut: boolean }
+export interface BriefTradeCheck { finding: Finding; stat: Rate; league: number | null; baronTradeGames: Rate | null; baronNoTradeGames: Rate | null }
+export interface BriefDraftPick extends ChampionRecord { games: number }
+export interface BriefDraftPoint { g1: BriefDraftPick; g3: BriefDraftPick }
+export interface Brief {
+  points: BriefPoint[]
+  tradeCheck: BriefTradeCheck | null
+  draftPoint: BriefDraftPoint | null
+  question: string
+}
+
 export interface IndexData {
+  /** Set only in the hosted demo (scripts/build_demo.py): how many match excerpts it holds. */
+  demo?: { games: number }
   generatedAt: string
   source: string
   events: string[]

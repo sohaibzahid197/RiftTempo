@@ -43,7 +43,7 @@ function GameInner({ game, focus, selected }: { game: GameData; focus: string; s
           <div className="eyebrow">
             {hasTeamPage && (
               <>
-                <a href={href({ name: 'team', teamId: focus, tab: 'matches' })}>← {game.teams[focus].name}</a> ·{' '}
+                <a href={href({ name: 'team', teamId: focus, tab: idx.data.demo ? 'findings' : 'matches' })}>← {game.teams[focus].name}</a> ·{' '}
               </>
             )}
             Macro Decision Timeline
@@ -83,6 +83,7 @@ function GameInner({ game, focus, selected }: { game: GameData; focus: string; s
           <Timeline game={game} focus={focus} filter={filter} selected={selected} onSelect={select} cursor={w ? w.t : null} />
         </div>
         <div className="muted small">
+          {game.excerpt && <b>Demo excerpt: {clock(game.excerpt.from)}–{clock(game.excerpt.to)} of a {clock(game.duration)} game. </b>}
           Shaded bands are objective windows (90 s before to 30 s after each take). Click an objective to inspect it. Gold diff
           is {game.teams[focus].name}'s team net worth minus the opponent's.
         </div>

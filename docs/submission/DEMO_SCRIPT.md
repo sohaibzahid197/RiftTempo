@@ -1,65 +1,65 @@
 # Demo video: recording guide
 
-Target 2:52. Hard limit: under 3:00. Every number and click below was checked in the running app on 29 Dec 2026.
+Target 2:50. Hard limit: under 2:55. Every number and click below was checked in the running app on 29 Dec 2026.
 
-**The story:** In five 2026 games, Cloud9 Kia took a dragon within a minute of an enemy Baron, and lost all five. RiftTempo finds those games, shows the evidence and turns them into a review plan. Do not say the trade *causes* losses: teams usually lose after giving up a Baron anyway.
+**The story:** a coach scouts Cloud9 Kia. The brief gives one question to decide, the evidence shows the exact moment, and the Fearless view shows what is left to pick. Do not say the Baron trade *causes* losses: teams usually lose after giving up a Baron anyway. Do not call it a special Cloud9 habit either: Cloud9 does it after 10% of enemy Barons, and the league figure is 12%.
 
 ## Before recording
 1. Start the app from the `RiftTempo/frontend` folder: `npm run dev -- --port 5179 --strictPort`
 2. Open a Chrome **Incognito** window at `http://localhost:5179`. Make it full screen with Ctrl+Cmd+F.
-3. In PyCharm, run `analytics/tests/test_analytics.py` (37 should pass). In WebStorm, open `frontend/src/components/components.test.tsx`, run it (9 should pass) and leave the green results showing.
-4. Turn on Do Not Disturb. Close mail, chat and anything private.
-5. Copy this note, ready to paste: `When Cloud9 go for dragon, check Baron. Review these five games.`
-6. Press Cmd+Shift+5 → **Record Entire Screen** → Options → choose your microphone → Record.
-7. Make a 10-second test first and check your voice is clear.
+3. In PyCharm, run `analytics/tests/test_analytics.py` (40 should pass). In WebStorm, open `frontend/src/components/components.test.tsx`, run it (15 should pass) and leave the green results showing. Shot 8 says you did this, so do it first.
+4. Turn on Do Not Disturb. Close mail, chat, other projects and anything private.
+5. Press Cmd+Shift+5 → **Record Entire Screen** → Options → choose your microphone → Record.
+6. Make a 10-second test first and check your voice is clear.
 
 You can record each shot as its own clip and join them in iMovie. If you make a mistake, pause, say the sentence again and cut the bad part.
 
 ## Shots
 
-### 1. The problem (0:00–0:23)
+### 1. The problem (0:00–0:20)
 **Do:** Stay on the first page. Move the mouse slowly over **441 games**.
 
-**Say:** "Before a match, League coaches need to know how the other team plays around Dragon and Baron. Today that means hours of video and a spreadsheet. RiftTempo builds it from GRID match data: 441 pro games, and every finding opens its evidence."
+**Say:** "I'm Sohaib, and this is RiftTempo. Before a match, League coaches spend hours on video and spreadsheets to learn how the next opponent drafts and plays the map. RiftTempo does that counting for them, from GRID data: 441 pro games."
 
-### 2. What stands out (0:23–0:48)
-**Do:** Click **Cloud9 Kia**. Point at the green **Stands out** tags, then at **60%** and **League 50%** on the dragon card.
+### 2. The brief (0:20–0:46)
+**Do:** Click **Cloud9 Kia**, then **Match brief**. Point at the green question, then at the three cards, then at **League 46%**. Finish on the **Baron-for-dragon trade check**.
 
-**Say:** "Let's scout Cloud9 the way an opponent would. RiftTempo compares them with the league and puts what stands out first. In 2026, Cloud9 secured 60 percent of dragons. The league median is 50. Every card shows its sample size and its margin of error."
+**Say:** "Let's scout Cloud9 the way an opponent would. This is the match brief: one page to print, with one question to decide. Below it are three points, each with its sample size and the league value. Cloud9 take 62 percent of Rift Heralds. The league figure is 46. These are fixed rules, not AI guesses."
 
-### 3. The pattern (0:48–1:16)
-**Do:** Set **Objective** to **Baron**. Scroll down to the card **Takes a dragon within 60s of 10% of enemy Barons** and point at it.
+### 3. The pattern (0:46–1:08)
+**Do:** Click **Findings**. Set **Objective** to **Baron**. Scroll down to the card **Takes a dragon within 60s of 10% of enemy Barons** and point at it.
 
-**Say:** "Now, Baron. Five times in 2026, an opponent took Baron and Cloud9 took a dragon within a minute. Cloud9 lost all five games. Five games is a small sample, and teams usually lose after giving up Baron anyway. So the app calls it a lead to review, not proof."
+**Say:** "The brief also has a Baron trade to check. Five times in 2026, an opponent took Baron and Cloud9 took a dragon within a minute. Cloud9 lost all five games. Across all teams, only 7 of 37 such games were won. So it's a lead to review, not proof."
 
-### 4. The evidence (1:16–1:31)
+### 4. The evidence (1:08–1:17)
 **Do:** Click **View evidence (49)** on that card. Point at the rows marked **●**. Click the first row, **vs LYON**.
 
-**Say:** "So let's review it. These are all 49 Barons, and the marked rows are the five trades. One click opens the match at that exact moment."
+**Say:** "So let's review it. The marked rows are those five trades, and one click opens the exact moment."
 
-### 5. The moment (1:31–2:01)
-**Do:** Click **t-60s**, **t-15s**, then **Take**. Pause on each and point at the map.
+### 5. The moment (1:17–1:48)
+**Do:** Click **t-60s**, **t-15s**, then **Take**. Pause on each and point at the map. At the end, click **Save to Cloud9 Kia playbook**.
 
-**Say:** "Sixty seconds before Baron, nobody is near the pit. At fifteen seconds, LYON have four players there and Cloud9 have none. At the take, it's five against zero. Four seconds earlier, Cloud9 took their fourth drake, Dragon Soul. They were two thousand gold ahead, and they still lost the game."
+**Say:** "Sixty seconds before Baron, nobody is near the pit. At fifteen seconds, LYON have four players there and Cloud9 have none. At the take, it's five against zero. Four seconds earlier, Cloud9 took their fourth drake, Dragon Soul. They were two thousand gold ahead, and they still lost the game. So the coach can ask: was the Soul worth the Baron?"
 
-### 6. Source (2:01–2:09)
-**Do:** Click **GRID source references**.
+### 6. The draft (1:48–2:15)
+**Do:** Click **Cloud9 Kia** on the left, then **Draft**. Point at the three game cards, then at **Repeats and changes**. Scroll to **What is left**. Type **Ezreal**, press Enter, type **Corki**, press Enter. Point at **Tactical**.
 
-**Say:** "Every moment keeps its GRID event IDs, so anyone can check it."
+**Say:** "Next, the draft. In Fearless, a picked champion is gone for the whole series. Here is how Cloud9 change, from game one to games three to five. Karma is a common ban in every group. Now I mark Ezreal and Corki as used. Tactical has ten of twelve recorded champions left, and I can see which ones."
 
-### 7. The plan (2:09–2:29)
-**Do:** Paste the note into **Coaching note**. Click **Save to Cloud9 Kia playbook**. Click **Playbook** on the left. Click **Export report (.md)**.
+### 7. The report (2:15–2:25)
+**Do:** Click **Playbook** on the left. Click **Export report (.md)**.
 
-**Say:** "I add a note, save it to the playbook, and export a report for the team. It all stays in this browser. Nothing is uploaded."
+**Say:** "The moment I saved is in the playbook, and I can export a report for the team."
 
-### 8. Built with JetBrains (2:29–2:52)
-**Do:** Click **Cloud9 Kia**, then **Draft**, and point at **Blue side** and **Red side**. Then switch to WebStorm with the green tests.
+### 8. Built with JetBrains (2:25–2:50)
+**Do:** Switch to WebStorm with the green tests.
 
-**Say:** "Junie, JetBrains' coding agent, built this view: Cloud9 won 76 percent on blue side, and 50 on red. I ran the tests in PyCharm and WebStorm, and WebStorm found test files that were never type-checked. RiftTempo: see how your next opponent plays, with proof."
+**Say:** "Junie, JetBrains' coding agent, built the match brief and the Fearless view, with their tests. Its first brief printed empty bars, so we sent it back, and Junie fixed it. I ran the tests in PyCharm and WebStorm. You can try the live demo now. RiftTempo: see how your next opponent plays, with proof."
 
 ## Before uploading
-- [ ] Under 3:00, voice clear, text readable
-- [ ] No email address, notifications or personal tabs visible
+- [ ] Under 2:55, voice clear, text readable
+- [ ] No email address, notifications, other projects or personal tabs visible
 - [ ] No music (or only music you have the rights to), no Riot or Cloud9 logos added
+- [ ] The live demo link works, because shot 8 mentions it
 - [ ] YouTube: visibility **Public**, title `RiftTempo: LoL macro scouting from GRID data`
 - [ ] Open the link in an Incognito window to confirm it plays

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { FindingKind, Rate, Reliability } from '../types'
+import type { Finding, FindingKind, Rate, Reliability } from '../types'
 import { ciText, pct, rateText } from '../lib/format'
 
 export function Loading({ label = 'Loading' }: { label?: string }) {
@@ -57,6 +57,18 @@ export function ReliabilityChip({ r }: { r: Reliability }) {
     <span className={`rel rel-${r}`} title={REL_TIP[r]}>
       n {r === 'solid' ? '≥25' : r === 'moderate' ? '10–24' : r === 'low' ? '5–9' : '<5'}
     </span>
+  )
+}
+
+/** Opens a finding's evidence. The hosted demo holds only a few moments, so it says what is missing instead of opening an empty list. */
+export function EvidenceButton({ finding, onOpen, showCount, className = 'btn btn-small' }: { finding: Finding; onOpen: () => void; showCount?: boolean; className?: string }) {
+  const shown = finding.evidence.length
+  const total = finding.evidenceTotal ?? shown
+  if (shown === 0 && total > 0) return <span className="muted small no-print">{total} cases · listed in the full version</span>
+  return (
+    <button className={className} onClick={onOpen}>
+      View evidence{shown < total ? ` (${shown} of ${total})` : showCount ? ` (${total})` : ''}
+    </button>
   )
 }
 

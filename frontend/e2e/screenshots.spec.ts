@@ -30,6 +30,20 @@ test('capture screenshots', async ({ page }) => {
   await page.getByLabel('Checklist item').fill('Review their last three Baron setups')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
   await page.screenshot({ path: `${dir}/06-playbook.png` })
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.goto('/#/team/47351/brief')
+  await page.getByRole('heading', { name: /Match brief/ }).waitFor()
+  await page.waitForTimeout(500) // let the resize paint, or the capture can repeat part of the page
+  await page.screenshot({ path: `${dir}/11-match-brief.png` })
+  await page.goto('/#/team/47351/draft')
+  for (const champion of ['Ezreal', 'Corki']) {
+    await page.getByLabel('Champion already picked in this series').fill(champion)
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+  }
+  await page.setViewportSize({ width: 1440, height: 1560 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: `${dir}/12-fearless-draft.png` })
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#/team/47351/tempo')
   await page.locator('.tempo-metric').first().waitFor()
   await page.screenshot({ path: `${dir}/07-phase-tempo.png` })

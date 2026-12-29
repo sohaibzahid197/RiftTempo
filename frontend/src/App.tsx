@@ -64,6 +64,13 @@ function Shell() {
         </nav>
       </aside>
       <main className="main">
+        {idx.status === 'ready' && idx.data.demo && (
+          <p className="demo-note">
+            <b>Live demo.</b> Statistics from {idx.data.gamesIncluded} real pro games, with {idx.data.demo.games} short match excerpts.{' '}
+            <a href={href({ name: 'team', teamId: '47351', tab: 'brief' })}>Start with the Cloud9 Kia brief</a> ·{' '}
+            <a href="https://github.com/sohaibzahid197/RiftTempo">Full version on GitHub</a>
+          </p>
+        )}
         <ErrorBoundary resetKey={JSON.stringify(route)}>
         {route.name === 'home' && <HomeView />}
         {route.name === 'team' && <TeamView key={route.teamId} teamId={route.teamId} tab={route.tab} />}

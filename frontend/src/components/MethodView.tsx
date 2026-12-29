@@ -14,6 +14,16 @@ export function MethodView() {
         Each GRID event carries the game clock and every player's position and the teams' net worth after the event, which is
         what makes objective windows possible.
       </p>
+      {idx.status === 'ready' && idx.data.demo && (
+        <>
+          <h2>What this hosted demo holds</h2>
+          <p>
+            Team and league statistics for all {idx.data.gamesIncluded} games, and {idx.data.demo.games} short match excerpts: the
+            2026 games where Cloud9 Kia took a dragon within a minute of an enemy Baron. Full match files stay out of the demo to
+            respect the data licence. The full version runs on your computer from the GitHub repository and opens every window.
+          </p>
+        </>
+      )}
       <h2>Objective window</h2>
       <ul>
         <li>

@@ -1,11 +1,26 @@
 # AI-powered workflow story — RiftTempo
 
+**In short:** Junie built RiftTempo's two main coach pages, the match brief and the Fearless Draft view. Claude Code wrote Junie's tasks, started its runs, recounted its numbers with separate code and sent work back when it was not good enough. Sohaib set the goals and approved the plan.
+
+| | Fearless Draft view | One-page match brief |
+|---|---|---|
+| **Task** | [JUNIE_TASK_2](docs/JUNIE_TASK_2_FEARLESS.md): how a draft changes from game 1 to games 3–5, and what each player has left | [JUNIE_TASK_3](docs/JUNIE_TASK_3_BRIEF.md): one printable page, made by fixed rules |
+| **What Junie did** | Analytics, planner page and 4 tests, about 5 minutes | Rules, page, print styles and 17 tests, about 9 minutes |
+| **What went wrong** | A label overlapped a bar | Bars printed empty, win records appeared twice, plain layout. The key question sat at the bottom because the task Claude Code wrote put it there |
+| **How it was fixed** | Sent back to Junie, about 1 minute | Sent back with five review points, about 3 minutes |
+| **Second review** | An independent AI reviewer, acting as a judge, found that the planner refused "ksante" for K'Sante, because the task asked for strict matching. Junie fixed it | The same reviewer found no evidence button on the trade check, and a question that made no sense for teams below the league. Both came from the task text. Junie fixed both |
+| **Proof** | 546 of 546 values match a separate recount | 274 of 274 checks pass for all 26 briefs, each on one A4 page |
+
+**What we learned:** tests can pass while a page is still poor. Every automated check of the first brief passed. Looking at the printed page is what showed the empty bars.
+
+![Match brief](screenshots/11-match-brief.png)
+
 > Everything below describes work that actually happened. The full dated log is in [docs/JETBRAINS_USAGE.md](docs/JETBRAINS_USAGE.md).
 
 ## Tools that actually contributed
 - **Claude Code** (Anthropic, Opus model, Claude desktop app): research, data inspection, analytics, UI, tests and docs, working directly in the project folder, with the developer reviewing and directing.
 - **WebStorm 2026.3** (frontend: tests, TypeScript inspections) and **PyCharm 2026.3** (Python analytics: pytest runner), licensed through the hackathon All Products Pack.
-- **Junie CLI** (JetBrains): wrote the "By map side" section of the Draft tab: analytics, UI and tests.
+- **Junie CLI** (JetBrains): wrote three features with their tests: the Fearless Draft view, the one-page match brief and draft results by map side.
 - **JetBrains Air:** installed, not used.
 
 No productivity percentages are claimed: none were measured.
@@ -34,4 +49,6 @@ The core analytics and first UI were written with Claude Code before the IDEs we
 4. **Project settings committed.** `.idea/` from WebStorm/PyCharm is in the repo; personal `workspace.xml` is ignored.
 5. **Junie built a feature.** On 29 Dec, Junie CLI added blue-side and red-side results to the Draft tab. Claude Code wrote the task (`docs/JUNIE_TASK.md`) and the guidelines (`.junie/AGENTS.md`) and started the run; Junie changed six files in one run of about two and a half minutes, including two new tests. The code was kept exactly as Junie wrote it. Claude Code then recounted the numbers separately for every team, period and side: 52 of 52 matched.
 
-Same session, outside the IDE: the 5 lint warnings were fixed with Claude Code, and Playwright was found to be silently testing a different local app on port 5180, so it moved to its own port (5187) and stopped reusing existing servers.
+6. **Two draft and briefing features, with review.** Later on 29 Dec we re-read the Category 2 page and saw that entries must support draft preparation, where RiftTempo was thin. Junie then built the Fearless Draft view and the match brief in five more runs, three of them fixes after review (see the table at the top).
+
+On 5 Dec, outside the IDE: the 5 lint warnings were fixed with Claude Code, and Playwright was found to be silently testing a different local app on port 5180, so it moved to its own port (5187) and stopped reusing existing servers.

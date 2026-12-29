@@ -23,11 +23,11 @@ export function HomeView() {
     <div className="page">
       <header className="hero">
         <div className="eyebrow">Macro scouting for League of Legends coaching staff</div>
-        <h1>How does your next opponent play the map around objectives?</h1>
+        <h1>How does your next opponent play the map, and draft?</h1>
         <p className="lede">
           RiftTempo reads GRID event data for every game and rebuilds each epic objective as a window: who was near, who was
           alive, the gold state, and the fights and towers around it. It then counts what repeats across a team's games, with
-          sample sizes and the source events behind every number.
+          sample sizes and the source events behind every number, and shows how their draft changes through a Fearless series.
         </p>
       </header>
       <div className="stats">
@@ -60,8 +60,7 @@ export function HomeView() {
         ))}
       </div>
       <p className="muted small foot">
-        Data: {d.events.join(', ')} · {d.seriesProcessed} series · built {shortDate(d.generatedAt)} in {d.buildSeconds}s on this
-        machine. Match data provided by GRID; not endorsed by Riot Games.
+        Data: {d.events.join(', ')} · {d.seriesProcessed} series · built {shortDate(d.generatedAt)}{d.demo ? '' : ` in ${d.buildSeconds}s on this machine`}. Match data provided by GRID; not endorsed by Riot Games.
       </p>
     </div>
   )
